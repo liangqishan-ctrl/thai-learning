@@ -26,6 +26,20 @@ node=os.environ.get('NODE') or shutil.which('node') or '/Applications/ChatGPT.ap
 segmented=json.loads(subprocess.check_output([node,'-e',"let raw='';process.stdin.on('data',c=>raw+=c);process.stdin.on('end',()=>{let d=JSON.parse(raw),s=new Intl.Segmenter('th',{granularity:'word'});process.stdout.write(JSON.stringify(d.texts.map(t=>{let parts=[...s.segment(t)],b=new Set(parts.flatMap(x=>[x.index,x.index+x.segment.length]));return{count:parts.filter(x=>x.isWordLike).length,terms:d.terms.map((w,i)=>{let p=-1;while((p=t.indexOf(w,p+1))>=0){if(b.has(p)&&b.has(p+w.length))return i}return -1}).filter(i=>i>=0)}})))})"],input=json.dumps({'texts':[p['th'] for p in allstories],'terms':[g[0] for g in glossary]}).encode()))
 counts=[s['count'] for s in segmented]
 for p,c,segments in zip(allstories,counts,segmented):
+    # Use the original Thai phrase boundaries. Keep brief time-setting fragments
+    # such as พอถึงบ้าน (when arriving home) together with the following clause.
+    lines = []
+    pending = ''
+    for phrase in p['th'].split():
+        pending = (pending + ' ' + phrase).strip()
+        if len(phrase) <= 22 and phrase.startswith(('พอ', 'ตอน', 'ระหว่าง', 'หลังจาก', 'เมื่อ')):
+            continue
+        lines.append(pending)
+        pending = ''
+    if pending:
+        lines.append(pending)
+    assert ' '.join(lines) == ' '.join(p['th'].split())
+    p['lines'] = lines
     p['words']=c
     p['glossary']=segments['terms']
     assert 50<=c<=100,(p['title'],c)

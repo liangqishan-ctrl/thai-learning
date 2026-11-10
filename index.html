@@ -26,7 +26,7 @@
         }
         .app-container {
             width: 100%;
-            max-width: 500px;
+            max-width: 740px;
             min-height: 100vh;
             background: var(--card-bg);
             padding: 16px;
@@ -147,7 +147,6 @@
 
         /* 展开解析 */
         .reveal-box {
-            display: none;
             margin-top: 14px;
             padding: 12px;
             background: #f8fafc;
@@ -183,6 +182,45 @@
         }
         .score-val { font-size: 38px; font-weight: 800; color: var(--primary); }
         .score-desc { font-size: 14px; color: var(--text-sub); margin: 6px 0 16px; }
+        .study-search {
+            align-self: stretch;
+            padding: 10px;
+            text-align: center;
+            color: #173e38;
+            background: #e8eee6;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+        .reveal-box summary { cursor: pointer; padding: 9px 0; font-weight: 650; }
+        .study-original { margin: 9px 0; font-size: 1.35rem; line-height: 1.75; overflow-wrap: anywhere; }
+        .study-vocab { list-style: none; padding: 0; margin: 10px 0 0; }
+        .study-vocab li {
+            display: grid;
+            grid-template-columns: minmax(6rem, auto) minmax(0, 1fr);
+            gap: 6px 12px;
+            align-items: center;
+            padding: 8px 0;
+            border-top: 1px solid #dce5df;
+        }
+        .study-play {
+            justify-self: start;
+            min-height: 44px;
+            max-width: 100%;
+            padding: 6px 10px;
+            border: 1px solid #b8cfc0;
+            border-radius: 8px;
+            background: white;
+            color: #173e38;
+            font: inherit;
+            cursor: pointer;
+            overflow-wrap: anywhere;
+        }
+        .study-vocab small { display: block; color: #435769; font-size: .875rem; }
+        #study-speech-status { color: #7f3227; font-size: .875rem; }
+        @media (max-width: 480px) {
+            .study-vocab li { grid-template-columns: minmax(0, 1fr); }
+            .header-btn { position: static; margin-bottom: 6px; min-height: 44px; }
+        }
     </style>
 </head>
 <body>
@@ -190,12 +228,15 @@
 <div class="app-container">
 <!-- 季别切换顶栏 -->
 <nav aria-label="切换季别" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:16px;"><a href="index.html" aria-current="page" style="text-align:center;padding:10px 6px;font-size:14px;text-decoration:none;border-radius:8px;background:#173e38;color:#fff">第一季 · 基础</a><a href="season2.html" style="text-align:center;padding:10px 6px;font-size:14px;text-decoration:none;border-radius:8px;background:#eef3ee;color:#173e38">第二季 · 短句</a><a href="season3.html" style="text-align:center;padding:10px 6px;font-size:14px;text-decoration:none;border-radius:8px;background:#eef3ee;color:#173e38">第三季 · 故事</a><a href="season4.html" style="text-align:center;padding:10px 6px;font-size:14px;text-decoration:none;border-radius:8px;background:#eef3ee;color:#173e38">第四季 · 故事</a></nav>
+    <a class="study-search" href="search.html">查找四季课程与词汇 →</a>
 
     <header>
         <button class="header-btn" id="nav-back-btn" onclick="openHome()">◀ 目录</button>
         <h1 id="title-text">泰语口语听力特训</h1>
         <p class="subtitle" id="subtitle-text">第一季 · 18 讲全场景通关</p>
     </header>
+
+    <p id="study-speech-status" role="status"></p>
 
     <div id="home-view">
         <div class="grid" id="lesson-cards-wrap"></div>
@@ -214,7 +255,24 @@
     </div>
 </div>
 
+<script id="short-vocabulary" type="application/json">{"1":[[["สวัสดี","你好、您好","见面或告别时都可用"],["ครับ","男性礼貌语气词",""],["สบายดี","身体好、近况好","สบาย 舒适＋ดี 好"],["ไหม","吗","放在疑问句末"]],[["สบายดี","我很好","省略主语，回答近况"],["ครับ","男性礼貌语气词",""],["ขอบคุณ","谢谢",""]],[["ขอบคุณ","谢谢",""],["มาก","很、非常","放在 ขอบคุณ 后加强程度"],["ครับ","男性礼貌语气词",""]],[["ขอโทษ","对不起、不好意思","也可用来引起对方注意"],["ครับ","男性礼貌语气词",""],["ไม่เป็นไร","没关系、不要紧","固定回应"]],[["ลาก่อน","再见","ลา 告别＋ก่อน 先"],["แล้ว","然后、接下来",""],["พบกัน","见面","พบ 遇见＋กัน 彼此"],["ใหม่","再、重新","พบกันใหม่ 再见面"]]],"2":[[["ยินดี","高兴、乐意",""],["ที่","引出高兴的事情",""],["ได้","有机会、得以",""],["รู้จัก","认识","整体记忆"],["ครับ","男性礼貌语气词",""]],[["คุณ","您、你",""],["ชื่อ","名字、叫作",""],["อะไร","什么","ชื่ออะไร 叫什么名字"],["ครับ","男性礼貌语气词",""]],[["ผม","我","男性自称"],["เป็น","是、属于",""],["คนจีน","中国人","คน 人＋จีน 中国"],["ครับ","男性礼貌语气词",""]],[["คุณ","您、你",""],["พูด","说",""],["ภาษาไทย","泰语","ภาษา 语言＋ไทย 泰"],["ได้ไหม","可以吗、会吗","动词＋ได้ไหม 表能力或许可"]],[["พูด","说",""],["ได้","能、会","放在动词后"],["นิดหน่อย","一点点",""],["ครับ","男性礼貌语气词",""]]],"3":[[["ขอ","请给、想要","ขอ＋名词 提出请求"],["เมนู","菜单",""],["หน่อย","一下、请","软化请求"],["ครับ","男性礼貌语气词",""]],[["เอา","要、拿","这里用于点餐"],["ผัดไทย","泰式炒河粉",""],["หนึ่งที่","一份","หนึ่ง 一＋ที่ 餐点份数"],["ครับ","男性礼貌语气词",""]],[["ไม่ใส่","不加","ไม่ 不＋ใส่ 放入"],["ผักชี","香菜",""],["นะ","缓和、提醒语气",""],["ครับ","男性礼貌语气词",""]],[["เผ็ด","辣",""],["นิดหน่อย","一点点",""],["ครับ","男性礼貌语气词",""]],[["เก็บตังค์","结账","เก็บ 收＋ตังค์ 钱，口语"],["ด้วย","也、请帮忙","此处缓和请求"],["ครับ","男性礼貌语气词",""]]],"4":[[["อันนี้","这个","อัน 个、件＋นี้ 这"],["ราคา","价格",""],["เท่าไหร่","多少","询问价钱、数量"],["ครับ","男性礼貌语气词",""]],[["แพง","贵",""],["เกินไป","过于","放在形容词后"],["หน่อย","有一点",""],["ครับ","男性礼貌语气词",""]],[["ลดราคา","降价、打折","ลด 降低＋ราคา 价格"],["ได้ไหม","可以吗",""],["ครับ","男性礼貌语气词",""]],[["เอา","要",""],["อันนี้","这个",""],["สองชิ้น","两件","สอง 二＋ชิ้น 件"],["ครับ","男性礼貌语气词",""]],[["รับ","接受",""],["บัตรเครดิต","信用卡","บัตร 卡＋เครดิต 信用"],["ไหม","吗",""],["ครับ","男性礼貌语气词",""]]],"5":[[["ห้องน้ำ","洗手间","ห้อง 房间＋น้ำ 水"],["อยู่","在",""],["ที่ไหน","哪里",""],["ครับ","男性礼貌语气词",""]],[["ตรงไป","直走","ตรง 直＋ไป 去"],["แล้ว","然后",""],["เลี้ยวซ้าย","左转","เลี้ยว 转弯＋ซ้าย 左"]],[["ไป","去",""],["สนามบิน","机场","สนาม 场地＋บิน 飞"],["ครับ","男性礼貌语气词",""]],[["เปิด","开、启动",""],["มิเตอร์","计价器",""],["ด้วย","请帮忙",""],["ครับ","男性礼貌语气词",""]],[["จอด","停放、停车",""],["ตรงนี้","这里、就在此处",""],["ครับ","男性礼貌语气词",""]]],"6":[[["หนึ่ง","一",""],["สอง","二",""],["สาม","三",""],["สี่","四",""],["ห้า","五",""]],[["ตอนนี้","现在","ตอน 时段＋นี้ 这"],["กี่โมง","几点钟","กี่ 几＋โมง 点钟"],["แล้ว","了","询问现在已到几点"],["ครับ","男性礼貌语气词",""]],[["สิบโมงเช้า","上午十点","สิบ 十＋โมง 点钟＋เช้า 上午"],["ครับ","男性礼貌语气词",""]],[["วันนี้","今天","วัน 日＋นี้ 这"],["วันอะไร","星期几、什么日子","วัน 日＋อะไร 什么"],["ครับ","男性礼貌语气词",""]],[["พรุ่งนี้","明天",""],["เจอกัน","见面","เจอ 遇见＋กัน 彼此"],["ครับ","男性礼貌语气词",""]]],"7":[[["ผม","我","男性自称"],["จองห้อง","订房","จอง 预订＋ห้อง 房间"],["ไว้แล้ว","已经事先做了","ไว้ 预先安排并保留结果＋แล้ว 已经"],["ครับ","男性礼貌语气词",""]],[["เช็คอิน","办理入住","英语借词"],["ได้","可以",""],["กี่โมง","几点",""],["ครับ","男性礼貌语气词",""]],[["รหัสไวไฟ","无线网络密码","รหัส 密码＋ไวไฟ Wi-Fi"],["คือ","是、即",""],["อะไร","什么",""],["ครับ","男性礼貌语气词",""]],[["ขอ","请给",""],["ผ้าเช็ดตัว","浴巾","ผ้า 布＋เช็ด 擦＋ตัว 身体"],["เพิ่ม","再加",""],["ครับ","男性礼貌语气词",""]],[["เช็คเอาท์","办理退房","英语借词"],["ตอนนี้","现在",""],["ครับ","男性礼貌语气词",""]]],"8":[[["ช่วย","帮忙、救助",""],["ด้วย","请帮一下","ช่วยด้วย 救命、请帮帮我"],["ครับ","男性礼貌语气词",""]],[["ผม","我","男性自称"],["หลงทาง","迷路","หลง 迷失＋ทาง 路"],["ครับ","男性礼貌语气词",""]],[["กระเป๋าเงิน","钱包","กระเป๋า 包＋เงิน 钱"],["หาย","丢了、不见了",""],["ครับ","男性礼貌语气词",""]],[["โทรหา","打电话给","โทร 打电话＋หา 找"],["ตำรวจ","警察",""],["ให้หน่อย","请帮我一下","ให้ 为某人＋หน่อย 缓和请求"]],[["โรงพยาบาล","医院",""],["อยู่","在",""],["ที่ไหน","哪里",""]]],"9":[[["ผม","我","男性自称"],["รู้สึก","感觉",""],["ไม่ค่อย","不太","放在状态或动词前"],["สบาย","舒服","ไม่ค่อยสบาย 不太舒服"]],[["ปวดหัว","头痛","ปวด 疼＋หัว 头"],["และ","和、而且",""],["เป็นไข้","发烧","เป็น 处于某状态＋ไข้ 发热"],["ครับ","男性礼貌语气词",""]],[["มี","有",""],["ยาแก้ปวด","止痛药","ยา 药＋แก้ 缓解＋ปวด 疼痛"],["ไหม","吗",""],["ครับ","男性礼貌语气词",""]],[["กินยา","吃药","กิน 吃＋ยา 药"],["วันละ","每天各","วัน 天＋ละ 每"],["กี่ครั้ง","几次","กี่ 几＋ครั้ง 次"],["ครับ","男性礼貌语气词",""]],[["กิน","吃、服用",""],["หลังอาหาร","饭后","หลัง 后＋อาหาร 饭、食物"],["สามเวลา","三个时段","สาม 三＋เวลา 时间，这里是练习句中的次数表达"]]],"10":[[["ขอ","请给、想要",""],["กาแฟเย็น","冰咖啡","กาแฟ 咖啡＋เย็น 凉、冰"],["หนึ่งแก้ว","一杯","หนึ่ง 一＋แก้ว 杯"]],[["หวานน้อย","少甜、少糖","หวาน 甜＋น้อย 少"],["นะ","柔和提醒",""],["ครับ","男性礼貌语气词",""]],[["ไม่ใส่","不加",""],["น้ำตาล","糖",""],["ครับ","男性礼貌语气词",""]],[["ทาน","吃、用餐","较礼貌的说法"],["ที่นี่","这里",""],["หรือ","还是、或者",""],["กลับบ้าน","回家","点餐语境指带走"]],[["เอา","要、拿",""],["กลับบ้าน","回家、带回家","เอากลับบ้าน 打包带走"],["ครับ","男性礼貌语气词",""]]],"11":[[["อุ่น","加热、弄温",""],["ให้หน่อย","请帮我一下",""],["ครับ","男性礼貌语气词",""]],[["รับ","要、接受",""],["ถุงพลาสติก","塑料袋","ถุง 袋＋พลาสติก 塑料"],["ไหม","吗",""],["ครับ","男性礼貌语气词",""]],[["ไม่รับ","不要、不接受","ไม่ 不＋รับ 接受"],["ถุง","袋子",""],["ครับ","男性礼貌语气词",""]],[["เติมเงิน","充值","เติม 补充＋เงิน 钱"],["มือถือ","手机","มือ 手＋ถือ 拿"],["ได้ไหม","可以吗",""]],[["ทั้งหมด","一共、全部",""],["ร้อยบาท","一百泰铢","ร้อย 百＋บาท 泰铢"],["ครับ","男性礼貌语气词",""]]],"12":[[["วันนี้","今天",""],["อากาศ","天气、空气",""],["ร้อน","热",""],["มาก","很、非常",""]],[["ฝนตก","下雨","ฝน 雨＋ตก 落"],["หนัก","重、猛烈","此处指雨大"],["ข้างนอก","外面",""]],[["อย่าลืม","别忘了","อย่า 别＋ลืม 忘"],["พกร่ม","随身带伞","พก 随身携带＋ร่ม 伞"],["นะ","提醒语气",""],["ครับ","男性礼貌语气词",""]],[["เปิด","开、启动",""],["แอร์","空调","常用口语"],["หน่อย","请、一下",""],["ครับ","男性礼貌语气词",""]],[["ตอนเย็น","傍晚","ตอน 时段＋เย็น 傍晚"],["อากาศดี","天气好",""],["มาก","很、非常",""]]],"13":[[["นวดแผนไทย","泰式传统按摩","นวด 按摩＋แผนไทย 泰式传统"],["สองชั่วโมง","两小时","สอง 二＋ชั่วโมง 小时"]],[["เจ็บ","疼",""],["มาก","很",""],["เบาๆ","轻一点","เบา 轻，ๆ 表示重复"],["หน่อย","请、一下",""],["ครับ","男性礼貌语气词",""]],[["ขอ","请求",""],["หนักกว่านี้","比现在重一点","หนัก 重＋กว่า 比＋นี้ 这"],["หน่อย","一点",""],["ครับ","男性礼貌语气词",""]],[["สบาย","舒服",""],["มาก","很",""],["รู้สึก","感觉",""],["ผ่อนคลาย","放松",""]],[["นี่","这、这是",""],["เงินทิป","小费","เงิน 钱＋ทิป 小费"],["ครับ","男性礼貌语气词",""],["ขอบคุณ","谢谢",""]]],"14":[[["เช่า","租",""],["มอเตอร์ไซค์","摩托车",""],["วันละ","每天、按天",""],["เท่าไหร่","多少",""]],[["ต้อง","需要、必须",""],["ใช้","使用、需要用到",""],["มัดจำ","押金、定金",""],["เท่าไหร่","多少",""],["ครับ","男性礼貌语气词",""]],[["เติมน้ำมัน","加油","เติม 补充＋น้ำมัน 油"],["เก้าห้า","九五","此处指 95 号汽油"],["เต็มถัง","加满油箱","เต็ม 满＋ถัง 箱、桶"]],[["ใส่","穿、戴",""],["หมวกกันน็อค","安全头盔","หมวก 帽子＋กัน 防护；也常见拼写 หมวกกันน็อก"],["ด้วย","请记得做这件事",""],["นะ","提醒语气",""],["ครับ","男性礼貌语气词",""]],[["ต้อง","需要、必须",""],["คืนรถ","还车","คืน 归还＋รถ 车"],["กี่โมง","几点",""],["ครับ","男性礼貌语气词",""]]],"15":[[["ค่าเข้าชม","参观门票费","ค่า 费用＋เข้า 进入＋ชม 参观"],["คนละ","每人",""],["เท่าไหร่","多少",""]],[["ถ่ายรูป","拍照","ถ่าย 拍摄＋รูป 照片"],["ตรงนี้","这里",""],["ได้ไหม","可以吗",""],["ครับ","男性礼貌语气词",""]],[["ช่วย","请帮忙",""],["ถ่ายรูป","拍照",""],["ให้หน่อย","替我做一下",""],["ได้ไหม","可以吗",""]],[["วัด","寺庙",""],["เปิด","开放",""],["กี่โมง","几点",""],["ปิด","关闭",""]],[["ต้อง","必须",""],["ถอดรองเท้า","脱鞋","ถอด 脱下＋รองเท้า 鞋"],["ก่อนเข้า","进入之前","ก่อน 先、之前＋เข้า 进入"]]],"16":[[["แลกเงิน","换钱","แลก 兑换＋เงิน 钱"],["ที่ไหน","哪里",""],["ได้","可以",""],["ครับ","男性礼貌语气词",""]],[["อัตราแลกเปลี่ยน","汇率","อัตรา 比率＋แลกเปลี่ยน 兑换"],["วันนี้","今天",""],["เท่าไหร่","多少",""]],[["ต้องการ","想要、需要",""],["แลก","兑换",""],["เงินหยวน","人民币元","เงิน 钱＋หยวน 元"],["เป็น","换成",""],["เงินบาท","泰铢","บาท 泰铢"]],[["ตู้เอทีเอ็ม","自动取款机","ตู้ 柜、机器外壳＋เอทีเอ็ม ATM"],["อยู่","在",""],["ที่ไหน","哪里",""],["ครับ","男性礼貌语气词",""]],[["มี","有",""],["ค่าธรรมเนียม","手续费","ค่า 费用＋ธรรมเนียม 此处组成固定词"],["ไหม","吗",""],["ครับ","男性礼貌语气词",""]]],"17":[[["สวย","漂亮",""],["มาก","非常",""],["เลย","极了","在此加强语气"],["ครับ","男性礼貌语气词",""]],[["อร่อย","好吃",""],["มากๆ","非常、很很","ๆ 表示重读 มาก"],["ครับ","男性礼貌语气词",""]],[["คุณ","您、你",""],["ใจดี","善良","ใจ 心＋ดี 好"],["จังเลย","真是、太…了",""],["ครับ","男性礼貌语气词",""]],[["ผม","我","男性自称"],["ชอบ","喜欢",""],["ประเทศไทย","泰国","ประเทศ 国家＋ไทย 泰"],["มาก","很、非常",""]],[["สนุก","有趣、好玩",""],["มากๆ","非常",""],["มีความสุข","开心","มี 有＋ความสุข 幸福"],["จัง","真、很","感叹语气"]]],"18":[[["ขอให้","祝愿","ขอ 请求＋ให้ 让，引出祝福"],["โชคดี","好运","โชค 运气＋ดี 好"],["นะ","柔和语气",""],["ครับ","男性礼貌语气词",""]],[["เดินทาง","出行、旅行",""],["ปลอดภัย","安全、平安",""],["นะ","柔和语气",""],["ครับ","男性礼貌语气词",""]],[["หวังว่า","希望","หวัง 期望＋ว่า 引出内容"],["จะได้","将会有机会",""],["พบกัน","彼此见面",""],["อีก","再",""]],[["ดูแล","照顾",""],["ตัวเอง","自己","ตัว 身体、个体＋เอง 自己"],["ดีๆ","好好地",""],["นะ","柔和叮嘱",""],["ครับ","男性礼貌语气词",""]],[["ขอบคุณ","谢谢",""],["สำหรับ","为了、对于","引出感谢的事项"],["ทุกอย่าง","一切","ทุก 每＋อย่าง 种、样"],["ครับ","男性礼貌语气词",""]]]}</script>
 <script>
+    const vocabularyByLesson = JSON.parse(document.getElementById('short-vocabulary').textContent);
+
+    function studyEscape(text) {
+        const entities = {'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'};
+        return String(text).replace(/[&<>"']/g, char => entities[char]);
+    }
+
+    function vocabularyMarkup(entries) {
+        return entries.map(([word, meaning, note]) => `
+            <li>
+                <button type="button" class="study-play" data-speak="${studyEscape(word)}"
+                        aria-label="朗读 ${studyEscape(word)}"><span lang="th">${studyEscape(word)}</span> ▶</button>
+                <span>${studyEscape(meaning)}${note ? `<small>${studyEscape(note)}</small>` : ''}</span>
+            </li>`).join('');
+    }
+
     // 错误捕获（避免手机白屏无提示）
     window.onerror = function(msg, url, line) {
         alert("页面运行遇到异常: " + msg + " (行: " + line + ")");
@@ -446,6 +504,7 @@
     }
 
     function openHome() {
+        if (location.hash) history.replaceState(null, '', location.pathname + location.search);
         document.getElementById('home-view').style.display = 'block';
         document.getElementById('quiz-view').style.display = 'none';
         document.getElementById('nav-back-btn').style.display = 'none';
@@ -455,7 +514,7 @@
         buildHomeGrid();
     }
 
-    function launchLesson(id) {
+    function launchLesson(id, focusQuestion) {
         currentLessonId = id;
         const lesson = fullCourseData.find(l => l.id === id);
         
@@ -470,6 +529,13 @@
 
         buildQuizDom(lesson);
         window.scrollTo(0, 0);
+        if (Number.isInteger(focusQuestion)) {
+            const target = document.getElementById('reveal-' + focusQuestion);
+            target.open = true;
+            requestAnimationFrame(() => target.scrollIntoView({block: 'start'}));
+        } else if (location.hash) {
+            history.replaceState(null, '', location.pathname + location.search);
+        }
     }
 
     function buildQuizDom(lesson) {
@@ -497,30 +563,45 @@
                     <button class="play-btn" onclick="speakThai('${thai}')">▶</button>
                 </div>
                 <div class="options-list">${optsHtml}</div>
-                <div class="reveal-box" id="reveal-${qIdx}">
-                    <div><strong>泰文：</strong>${thai}</div>
-                    <div><strong>读音：</strong>${pinyin}</div>
-                    <div><strong>含义：</strong>${trans}</div>
-                </div>
+                <details class="reveal-box" id="reveal-${qIdx}">
+                    <summary>查看原文与词汇</summary>
+                    <p class="study-original" lang="th">${studyEscape(thai)}</p>
+                    <button type="button" class="study-play" data-speak="${studyEscape(thai)}" data-slow>▶ 慢速听整句</button>
+                    <p><strong>读音参考</strong> ${studyEscape(pinyin)}</p>
+                    <p><strong>本句意思</strong> ${studyEscape(trans)}</p>
+                    <ul class="study-vocab">${vocabularyMarkup(vocabularyByLesson[lesson.id][qIdx])}</ul>
+                </details>
             `;
+            card.querySelectorAll('[data-speak]').forEach(button => {
+                button.onclick = () => speakThai(button.dataset.speak, button.hasAttribute('data-slow') ? 0.7 : 0.8);
+            });
             wrap.appendChild(card);
         });
     }
 
-    function speakThai(phrase) {
-        try {
-            if ('speechSynthesis' in window) {
-                window.speechSynthesis.cancel();
-                const voice = new SpeechSynthesisUtterance(phrase);
-                voice.lang = 'th-TH';
-                voice.rate = 0.85;
-                window.speechSynthesis.speak(voice);
-            } else {
-                alert("当前环境不支持语音，请在 Safari 或 Chrome 浏览器中打开。");
-            }
-        } catch(e) {
-            alert("发音组件提示: " + e.message);
+    let activeThaiSpeech;
+
+    function speakThai(phrase, rate = 0.85) {
+        const status = document.getElementById('study-speech-status');
+        const synth = window.speechSynthesis;
+        if (!synth || typeof SpeechSynthesisUtterance === 'undefined') {
+            status.textContent = '当前浏览器不支持朗读。请用系统浏览器打开课程。';
+            return;
         }
+        status.textContent = '';
+        synth.cancel();
+        const utterance = new SpeechSynthesisUtterance(phrase);
+        activeThaiSpeech = utterance;
+        utterance.lang = 'th-TH';
+        utterance.rate = rate;
+        const voice = synth.getVoices().find(item => /^th(?:[-_]|$)/i.test(item.lang));
+        if (voice) utterance.voice = voice;
+        utterance.onerror = event => {
+            if (activeThaiSpeech === utterance && !['canceled', 'interrupted'].includes(event.error)) {
+                status.textContent = '泰语朗读未能播放。请检查设备的泰语语音和媒体音量。';
+            }
+        };
+        synth.speak(utterance);
     }
 
     function pickOption(qIdx, optIdx) {
@@ -560,7 +641,7 @@
 
             if (myPick === rightIdx) correctCount++;
             const revBox = document.getElementById(`reveal-${qIdx}`);
-            if (revBox) revBox.style.display = 'block';
+            if (revBox) revBox.open = true;
         });
 
         const score = correctCount * 20;
@@ -593,10 +674,22 @@
     }
 
     // 双重保底自启
+    function openCourse() {
+        const params = new URLSearchParams(location.hash.slice(1));
+        const lesson = Number(params.get('lesson'));
+        const question = Number(params.get('question'));
+        if (Number.isInteger(lesson) && lesson >= 1 && lesson <= 18 &&
+                Number.isInteger(question) && question >= 1 && question <= 5) {
+            launchLesson(lesson, question - 1);
+        } else {
+            openHome();
+        }
+    }
+
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', openHome);
+        document.addEventListener('DOMContentLoaded', openCourse);
     } else {
-        openHome();
+        openCourse();
     }
 </script>
 

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#173e38">
+<title>四季课程与词汇搜索 · 听见日常</title>
+<style>
+:root{color-scheme:light;--paper:#fffefa;--ink:#203b35;--muted:#52665d;--line:#ccd9d0;--green:#173e38;--tint:#eaf0e7}
+*{box-sizing:border-box}
+body{margin:0;background:#f5f3ec;color:var(--ink);font:16px/1.65 system-ui,sans-serif}
+main{max-width:980px;margin:auto;padding:24px 20px 44px}
+a{color:var(--green)}
+nav{display:flex;flex-wrap:wrap;gap:8px 16px;padding:0 0 16px;border-bottom:1px solid var(--line)}
+nav a{padding:7px 0}
+h1{margin:26px 0 4px;font-size:clamp(26px,5vw,38px);line-height:1.25}
+p{margin:6px 0}
+.intro,.meta,.result-count{color:var(--muted)}
+form{margin:22px 0 16px;padding:16px;background:var(--paper);border:1px solid var(--line);border-radius:14px}
+label{display:grid;gap:5px;font-weight:600;min-width:0}
+input,select,button{font:inherit;min-height:44px;color:var(--ink);border:1px solid var(--line);border-radius:8px;background:white}
+input,select{width:100%;padding:8px 10px;min-width:0}
+button{padding:7px 14px;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #28766b;outline-offset:2px}
+.filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:10px;margin-top:12px;align-items:end}
+#results{list-style:none;margin:12px 0 18px;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#results li{min-width:0;background:var(--paper);border:1px solid var(--line);border-radius:12px}
+#results a{display:block;height:100%;padding:13px 15px;text-decoration:none;border-radius:12px;overflow-wrap:anywhere}
+#results a:hover,#results a:focus-visible{background:var(--tint)}
+.meta{font-size:13px}
+.title{font-size:17px;margin:2px 0 8px}
+.thai,.translation{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.thai{font-size:20px;line-height:1.55}
+.translation,.terms{font-size:14px;color:var(--muted)}
+.terms{margin-top:8px}
+.pagination{display:flex;gap:10px;justify-content:center;align-items:center}
+[hidden]{display:none!important}
+@media(max-width:620px){main{padding:15px 13px 32px}.filters{grid-template-columns:repeat(2,minmax(0,1fr))}#results{grid-template-columns:minmax(0,1fr)}}
+</style>
+<script src="search-index.js" defer></script>
+<script src="search.js" defer></script>
+</head>
+<body>
+<main>
+<nav aria-label="四季目录">
+<a href="index.html">第一季</a><a href="season2.html">第二季</a><a href="season3.html">第三季</a><a href="season4.html">第四季</a>
+</nav>
+<h1>四季课程与词汇搜索</h1>
+<p class="intro">用泰语或中文查短句、故事和重点词汇。点开结果即可到原题复习。</p>
+<form id="filters">
+<label for="keyword">关键词<input type="search" id="keyword" placeholder="例如 洗手间、机场、ขอบคุณ" autocomplete="off"></label>
+<div class="filters">
+<label for="season">季别<select id="season"><option value="">全部季别</option><option value="1">第一季</option><option value="2">第二季</option><option value="3">第三季</option><option value="4">第四季</option></select></label>
+<label for="theme">主题<select id="theme"><option value="">全部主题</option></select></label>
+<label for="lesson">讲次<select id="lesson"><option value="">全部讲次</option></select></label>
+<button type="reset">清空筛选</button>
+</div>
+</form>
+<p id="result-count" class="result-count" role="status">正在加载课程索引…</p>
+<ul id="results"></ul>
+<div class="pagination" id="pagination" hidden>
+<button type="button" id="prev">上一页</button><span id="page-number"></span><button type="button" id="next">下一页</button>
+</div>
+<noscript><p>请启用浏览器的 JavaScript 后使用搜索。</p></noscript>
+</main>
+</body>
+</html>
