@@ -7,7 +7,7 @@ import shutil
 import subprocess
 
 ROOT = Path(__file__).resolve().parent
-PAGES = ['index.html', 'season2.html', 'season3.html', 'season4.html']
+PAGES = ['season1.html', 'season2.html', 'season3.html', 'season4.html']
 THEMES = {
     'A': '问候与沟通',
     'B': '餐饮与饮品',

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#173e38">
-<title>四季课程与词汇搜索 · 听见日常</title>
+<title>泰语随手查 · 搜索与常用专题</title>
 <style>
 :root{color-scheme:light;--paper:#fffefa;--ink:#203b35;--muted:#52665d;--line:#ccd9d0;--green:#173e38;--tint:#eaf0e7}
 *{box-sizing:border-box}
@@ -37,26 +37,55 @@ button:disabled{opacity:.5;cursor:default}
 .pagination{display:flex;gap:10px;justify-content:center;align-items:center}
 [hidden]{display:none!important}
 @media(max-width:620px){main{padding:15px 13px 32px}.filters{grid-template-columns:repeat(2,minmax(0,1fr))}#results{grid-template-columns:minmax(0,1fr)}}
+
+.topic-section h2{font-size:17px;margin:0 0 10px}
+.topic-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.topic-grid button{padding:8px 5px;background:var(--paper)}
+.topic-grid button[aria-pressed="true"]{background:var(--green);color:white}
+.topic-guide{padding:12px;margin-top:10px;border-left:3px solid var(--green);background:var(--tint);font-size:14px;line-height:1.8}
+.course-nav{margin:18px 0;padding:10px 0;border-top:1px solid var(--line)}
+.course-nav a[aria-current]{font-weight:700}
+.reference-card{padding:16px;display:flex;flex-direction:column;gap:8px;overflow-wrap:anywhere}
+.reference-card h2{font-size:18px;margin:0}
+.reference-card .thai{display:block;overflow:visible;font-size:24px;line-height:1.8}
+.reference-card .note{font-size:14px;color:var(--muted);line-height:1.8}
+.reference-actions{display:flex;gap:8px;flex-wrap:wrap}
+.reference-actions button{background:var(--tint)}
+.audio-settings{display:flex;align-items:center;flex-wrap:wrap;gap:10px;font-size:14px}
+.audio-settings label{display:flex;align-items:center;gap:8px}
+#speech-status{color:#874329}
+h1{margin:8px 0 4px}
+form{margin-top:14px}
+@media(max-width:620px){.topic-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:350px){.topic-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <script src="search-index.js" defer></script>
+<script src="quick-data.js" defer></script>
 <script src="search.js" defer></script>
 </head>
 <body>
 <main>
-<nav aria-label="四季目录">
-<a href="index.html">第一季</a><a href="season2.html">第二季</a><a href="season3.html">第三季</a><a href="season4.html">第四季</a>
-</nav>
-<h1>四季课程与词汇搜索</h1>
-<p class="intro">用泰语或中文查短句、故事和重点词汇。点开结果即可到原题复习。</p>
+
+<h1>泰语随手查</h1>
+<p class="intro">想到什么就查什么。输入中文或泰语，或点开下面的常用专题。</p>
 <form id="filters">
-<label for="keyword">关键词<input type="search" id="keyword" placeholder="例如 洗手间、机场、ขอบคุณ" autocomplete="off"></label>
+<label for="keyword">关键词<input type="search" id="keyword" placeholder="例如 星期三、更便宜、预约、蓝色、ขอบคุณ" autocomplete="off" enterkeyhint="search"></label>
 <div class="filters">
-<label for="season">季别<select id="season"><option value="">全部季别</option><option value="1">第一季</option><option value="2">第二季</option><option value="3">第三季</option><option value="4">第四季</option></select></label>
-<label for="theme">主题<select id="theme"><option value="">全部主题</option></select></label>
+<label for="season">范围<select id="season"><option value="">全部课程与专题</option><option value="reference">常用专题</option><option value="1">第一季</option><option value="2">第二季</option><option value="3">第三季</option><option value="4">第四季</option></select></label>
+<label for="theme">分类<select id="theme"><option value="">全部主题</option></select></label>
 <label for="lesson">讲次<select id="lesson"><option value="">全部讲次</option></select></label>
 <button type="reset">清空筛选</button>
 </div>
 </form>
+<section aria-label="常用专题" class="topic-section">
+<h2>常用专题 · 点开即查</h2>
+<div id="topic-buttons" class="topic-grid"></div>
+<p id="topic-guide" class="topic-guide" hidden></p>
+</section>
+<nav aria-label="课程目录" class="course-nav">
+<a href="search.html" aria-current="page">搜索与专题</a><a href="season1.html">第一季</a><a href="season2.html">第二季</a><a href="season3.html">第三季</a><a href="season4.html">第四季</a>
+</nav>
+<div class="audio-settings"><label for="speech-rate">发音速度<select id="speech-rate"><option value="0.85">清晰</option><option value="0.7">慢速</option><option value="1">正常</option></select></label><span id="speech-status" role="status" aria-live="polite"></span></div>
 <p id="result-count" class="result-count" role="status">正在加载课程索引…</p>
 <ul id="results"></ul>
 <div class="pagination" id="pagination" hidden>

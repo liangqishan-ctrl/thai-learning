@@ -25,5 +25,5 @@ for(const season of [3,4]){
  console.log(JSON.stringify({season,stories:ids.size,questions:180,answers_by_position:balanced,min_vocab:Math.min(...data.lessons.flatMap(l=>l.stories.map(p=>api.words(p).length))),interaction_checks:'passed',storage_fallback:'passed'}));
 }
 // Existing two seasons keep their scripts/data byte-for-byte; all four pages link together.
-for(const file of ['index.html','season2.html','season3.html','season4.html']){let html=fs.readFileSync(__dirname+'/'+file,'utf8');for(const link of ['index.html','season2.html','season3.html','season4.html'])assert(html.includes('href="'+link+'"'));}
+for(const file of ['season1.html','season2.html','season3.html','season4.html']){let html=fs.readFileSync(__dirname+'/'+file,'utf8');for(const link of ['season1.html','season2.html','season3.html','season4.html'])assert(html.includes('href="'+link+'"'));}
 console.log(checked+' question interactions passed; device audio/browser layout not tested.');
