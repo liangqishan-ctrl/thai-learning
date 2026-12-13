@@ -24,7 +24,7 @@ function element(tag, className, content) {
 }
 
 function resetSpeechButton() {
-    if (activeButton) activeButton.textContent = '▶ 听发音';
+    if (activeButton) activeButton.textContent = activeButton.dataset.speechLabel || '▶ 听发音';
     activeButton = null;
 }
 
@@ -40,6 +40,7 @@ function speak(text, button) {
     const utterance = new SpeechSynthesisUtterance(text);
     activeUtterance = utterance;
     activeButton = button;
+    button.dataset.speechLabel = button.textContent;
     button.textContent = '↻ 再听一次';
     utterance.lang = 'th-TH';
     utterance.rate = Number(get('speech-rate').value);
@@ -109,22 +110,60 @@ function referenceCard(entry) {
     return item;
 }
 
+function bookCard(entry) {
+    const item = element('li', 'reference-card book-card');
+    const thai = element('p', 'thai', entry.th);
+    thai.lang = 'th';
+    const makePlay = (label, text) => {
+        const button = element('button', '', label);
+        button.type = 'button';
+        button.setAttribute('aria-label', '朗读 ' + text);
+        button.addEventListener('click', () => speak(text, button));
+        return button;
+    };
+    const actions = element('div', 'reference-actions');
+    actions.append(makePlay('▶ 听发音', entry.th));
+    item.append(element('p', 'meta', '日常词汇本 · ' + entry.title),
+        element('h2', '', entry.zh), thai,
+        element('p', 'pronunciation', '读音提示：' + entry.roman + ' · ' + entry.hint), actions);
+    const detail = element('details', 'book-detail');
+    const isDay = entry.theme === 'daily-15';
+    const example = element('p', 'example-th', entry.example);
+    example.lang = 'th';
+    detail.append(element('summary', '', isDay ? '传统配色' : '例句与用法'), example,
+        element('p', 'example-zh', entry.exampleZh));
+    if (entry.exampleRoman) detail.append(element('p', 'pronunciation', [entry.exampleRoman, entry.exampleHint].filter(Boolean).join(' · ')));
+    if (entry.note) detail.append(element('p', 'note', entry.note));
+    const playExample = makePlay(isDay ? '▶ 听颜色' : '▶ 听例句', entry.example);
+    detail.append(playExample);
+    item.append(detail);
+    return item;
+}
+
 function matchesScope(entry, scope, category, lessonNumber) {
-    const inScope = !scope || (scope === 'reference' ? entry.kind === 'topic' : entry.season === Number(scope));
+    const inScope = !scope || (scope === 'reference' ? entry.kind === 'topic'
+        : scope === 'book' ? entry.kind === 'book' : entry.season === Number(scope));
     return inScope &&
         (!category || entry.theme === category) &&
         (!lessonNumber || entry.lesson === Number(lessonNumber));
 }
 
-function initialize(courseIndex, reference) {
-    const entries = [...reference.entries, ...courseIndex].map(entry => ({
+function initialize(courseIndex, reference, book) {
+    const entries = [...reference.entries, ...courseIndex, ...book.entries].map(entry => ({
         ...entry,
         searchText: normalize([
             entry.title, entry.story || '', entry.theme, entry.th, entry.zh,
-            entry.note || '', ...entry.terms.flat()
+            entry.note || '', entry.roman || '', entry.hint || '', entry.example || '',
+            entry.exampleZh || '', entry.exampleRoman || '', entry.exampleHint || '', ...entry.terms.flat()
         ].join(' ')),
     }));
-    for (const name of new Set(entries.map(entry => entry.theme))) theme.add(new Option(name, name));
+    for (const name of new Set(entries.filter(entry => entry.kind !== 'book').map(entry => entry.theme))) theme.add(new Option(name, name));
+    if (book.sections.length) {
+        const groups = element('optgroup');
+        groups.label = '日常词汇本';
+        for (const section of book.sections) groups.append(new Option(section.name, section.id));
+        theme.append(groups);
+    }
     for (let n = 1; n <= 18; n++) lesson.add(new Option('第 ' + n + ' 讲', n));
     const buttons = new Map();
     for (const topic of reference.topics) {
@@ -143,6 +182,25 @@ function initialize(courseIndex, reference) {
         buttons.set(topic.name, button);
         get('topic-buttons').append(button);
     }
+    const bookButtons = new Map();
+    function openBook(section = '') {
+        keyword.value = '';
+        season.value = 'book';
+        theme.value = section;
+        lesson.value = '';
+        page = 1;
+        render();
+        count.scrollIntoView({block: 'start', behavior: 'instant'});
+    }
+    get('browse-book').addEventListener('click', () => openBook());
+    for (const section of book.sections) {
+        const button = element('button', '', section.name);
+        button.type = 'button';
+        button.setAttribute('aria-pressed', 'false');
+        button.addEventListener('click', () => openBook(section.id));
+        bookButtons.set(section.id, button);
+        get('book-buttons').append(button);
+    }
     const params = new URLSearchParams(location.search);
     keyword.value = params.get('q') || '';
     for (const filter of [season, theme, lesson]) {
@@ -152,18 +210,27 @@ function initialize(courseIndex, reference) {
     let page = Math.max(1, parseInt(params.get('page'), 10) || 1);
 
     function render() {
-        if (season.value === 'reference') lesson.value = '';
-        lesson.disabled = season.value === 'reference';
+        const isLookup = ['reference', 'book'].includes(season.value);
+        if (isLookup) lesson.value = '';
+        lesson.disabled = isLookup;
         const keywords = keyword.value.trim().split(/\s+/).map(normalize).filter(Boolean);
         const matching = entries.filter(entry =>
             matchesScope(entry, season.value, theme.value, lesson.value) &&
             keywords.every(word => entry.searchText.includes(word))
         );
+        if (keywords.length) {
+            const query = keywords.join('');
+            const score = entry => entry.kind === 'book'
+                ? (normalize(entry.th) === query || normalize(entry.zh).replace(/[。！？]/g, '') === query ? 2
+                   : keywords.every(word => normalize([entry.th, entry.zh, entry.roman].join(' ')).includes(word)) ? 1 : 0)
+                : 0;
+            matching.sort((a, b) => score(b) - score(a));
+        }
         const pages = Math.max(1, Math.ceil(matching.length / pageSize));
         page = Math.min(page, pages);
         const start = (page - 1) * pageSize;
         const cards = matching.slice(start, start + pageSize).map(entry =>
-            entry.kind === 'topic' ? referenceCard(entry) : courseCard(entry, keywords)
+            entry.kind === 'topic' ? referenceCard(entry) : entry.kind === 'book' ? bookCard(entry) : courseCard(entry, keywords)
         );
         results.replaceChildren(...cards);
         count.textContent = matching.length
@@ -177,6 +244,11 @@ function initialize(courseIndex, reference) {
         for (const [name, button] of buttons) {
             button.setAttribute('aria-pressed', String(Boolean(selectedTopic && name === selectedTopic.name)));
         }
+        const selectedSection = book.sections.find(section => section.id === theme.value);
+        if (season.value === 'book') get('book-panel').open = true;
+        get('book-guide').hidden = !(selectedSection && selectedSection.guide);
+        get('book-guide').textContent = selectedSection ? selectedSection.guide : '';
+        for (const [id, button] of bookButtons) button.setAttribute('aria-pressed', String(id === theme.value));
         get('pagination').hidden = pages === 1;
         get('page-number').textContent = page + ' / ' + pages;
         get('prev').disabled = page === 1;
@@ -194,7 +266,16 @@ function initialize(courseIndex, reference) {
         render();
     }
     keyword.addEventListener('input', updateFilters);
-    for (const filter of [season, theme, lesson]) filter.addEventListener('change', updateFilters);
+    season.addEventListener('change', () => {
+        if (theme.value && !entries.some(entry => matchesScope(entry, season.value, theme.value, ''))) theme.value = '';
+        updateFilters();
+    });
+    theme.addEventListener('change', () => {
+        if (theme.value.startsWith('daily-')) season.value = 'book';
+        else if (theme.value && season.value === 'book') season.value = '';
+        updateFilters();
+    });
+    lesson.addEventListener('change', updateFilters);
     get('filters').addEventListener('submit', event => {
         event.preventDefault();
         updateFilters();
@@ -219,5 +300,6 @@ function initialize(courseIndex, reference) {
 if (typeof thaiSearchIndex === 'undefined' || typeof thaiQuickReference === 'undefined') {
     count.textContent = '内容索引未加载。请刷新网页后重试。';
 } else {
-    initialize(thaiSearchIndex, thaiQuickReference);
+    initialize(thaiSearchIndex, thaiQuickReference,
+        typeof thaiVocabularyBook === 'undefined' ? {sections: [], entries: []} : thaiVocabularyBook);
 }

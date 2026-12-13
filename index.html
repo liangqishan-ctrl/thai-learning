@@ -58,6 +58,15 @@ button:disabled{opacity:.5;cursor:default}
 .audio-settings{display:flex;align-items:center;flex-wrap:wrap;gap:10px;font-size:14px}
 .audio-settings label{display:flex;align-items:center;gap:8px}
 #speech-status{color:#874329}
+.book-section{margin:14px 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+.book-section summary,.book-detail summary{cursor:pointer;font-weight:650;padding:8px 0}
+.book-section .topic-grid{margin-top:10px}
+.book-section .intro,.pronunciation{font-size:14px;color:var(--muted)}
+.book-detail{border-top:1px solid var(--line);padding-top:3px}
+.book-detail .example-th{font-size:19px;line-height:1.65}
+.book-detail button{margin-block:5px}
+.book-card .thai{margin-block:0}
+#browse-book{margin-top:4px;color:var(--green)}
 h1{margin:8px 0 4px}
 form{margin-top:14px}
 @media(max-width:620px){.topic-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -65,22 +74,30 @@ form{margin-top:14px}
 </style>
 <script src="search-index.js" defer></script>
 <script src="quick-data.js" defer></script>
-<script src="search.js" defer></script>
+<script src="vocabulary-book.js?v=1" defer></script>
+<script src="search.js?v=2" defer></script>
 </head>
 <body>
 <main>
 
 <h1>泰语随手查</h1>
-<p class="intro">想到什么就查什么。输入中文或泰语，或点开下面的常用专题。</p>
+<p class="intro">想到什么就查什么。搜中文、泰文或词汇本里的罗马音，也可点开常用专题。</p>
 <form id="filters">
 <label for="keyword">关键词<input type="search" id="keyword" placeholder="例如 星期三、更便宜、预约、蓝色、ขอบคุณ" autocomplete="off" enterkeyhint="search"></label>
 <div class="filters">
-<label for="season">范围<select id="season"><option value="">全部课程与专题</option><option value="reference">常用专题</option><option value="1">第一季</option><option value="2">第二季</option><option value="3">第三季</option><option value="4">第四季</option></select></label>
+<label for="season">范围<select id="season"><option value="">全部内容</option><option value="reference">常用专题</option><option value="book">日常词汇本</option><option value="1">第一季</option><option value="2">第二季</option><option value="3">第三季</option><option value="4">第四季</option></select></label>
 <label for="theme">分类<select id="theme"><option value="">全部主题</option></select></label>
 <label for="lesson">讲次<select id="lesson"><option value="">全部讲次</option></select></label>
 <button type="reset">清空筛选</button>
 </div>
 </form>
+<details class="book-section" id="book-panel">
+<summary>日常词汇本 · 22 个生活场景</summary>
+<p class="intro">点餐、支付、按摩、理发、出行和求助等 112 条表达。中文谐音仅供记忆，发音以泰语为准。</p>
+<button id="browse-book" type="button">浏览全部词条</button>
+<div id="book-buttons" class="topic-grid" aria-label="词汇本分类"></div>
+<p id="book-guide" class="topic-guide" hidden></p>
+</details>
 <section aria-label="常用专题" class="topic-section">
 <h2>常用专题 · 点开即查</h2>
 <div id="topic-buttons" class="topic-grid"></div>
