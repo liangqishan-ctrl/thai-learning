@@ -67,6 +67,9 @@ button:disabled{opacity:.5;cursor:default}
 .book-detail button{margin-block:5px}
 .book-card .thai{margin-block:0}
 #browse-book{margin-top:4px;color:var(--green)}
+.study-shortcuts{border:0;gap:8px;padding-bottom:0}
+.study-shortcuts a{display:block;padding:8px 12px;background:var(--tint);border:1px solid var(--line);border-radius:8px;text-decoration:none;min-height:44px}
+.study-shortcuts a:hover{background:var(--paper)}
 h1{margin:8px 0 4px}
 form{margin-top:14px}
 @media(max-width:620px){.topic-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -75,7 +78,8 @@ form{margin-top:14px}
 <script src="search-index.js" defer></script>
 <script src="quick-data.js" defer></script>
 <script src="vocabulary-book.js?v=2" defer></script>
-<script src="search.js?v=2" defer></script>
+<script src="keep-study-data.js?v=1" defer></script>
+<script src="search.js?v=keep1" defer></script>
 </head>
 <body>
 <main>
@@ -85,15 +89,16 @@ form{margin-top:14px}
 <form id="filters">
 <label for="keyword">关键词<input type="search" id="keyword" placeholder="例如 星期三、更便宜、预约、蓝色、ขอบคุณ" autocomplete="off" enterkeyhint="search"></label>
 <div class="filters">
-<label for="season">范围<select id="season"><option value="">全部内容</option><option value="reference">常用专题</option><option value="book">日常词汇本</option><option value="1">第一季</option><option value="2">第二季</option><option value="3">第三季</option><option value="4">第四季</option></select></label>
+<label for="season">范围<select id="season"><option value="">全部内容</option><option value="reference">常用专题</option><option value="book">日常词汇本</option><option value="study">口语课程</option><option value="practice">替换练习</option><option value="1">第一季</option><option value="2">第二季</option><option value="3">第三季</option><option value="4">第四季</option></select></label>
 <label for="theme">分类<select id="theme"><option value="">全部主题</option></select></label>
 <label for="lesson">讲次<select id="lesson"><option value="">全部讲次</option></select></label>
 <button type="reset">清空筛选</button>
 </div>
 </form>
+<nav class="study-shortcuts" aria-label="快捷学习入口"><a href="?season=book">词汇 · 按场景查</a><a href="keep-study.html?view=course">口语课程 · 按系列学</a><a href="keep-study.html?view=practice">替换练习 · 开口说</a></nav>
 <details class="book-section" id="book-panel">
-<summary>日常词汇本 · 26 个生活场景</summary>
-<p class="intro">点餐、支付、按摩、理发、出行、酒店、作息、时间及数字等 213 条表达。中文谐音仅供记忆，发音以泰语为准。</p>
+<summary id="book-summary">日常词汇本 · 26 个生活场景</summary>
+<p class="intro">点餐、支付、出行、酒店、量词、身体、食物等。中文谐音仅供记忆，发音以泰语为准。</p>
 <button id="browse-book" type="button">浏览全部词条</button>
 <div id="book-buttons" class="topic-grid" aria-label="词汇本分类"></div>
 <p id="book-guide" class="topic-guide" hidden></p>
@@ -103,8 +108,8 @@ form{margin-top:14px}
 <div id="topic-buttons" class="topic-grid"></div>
 <p id="topic-guide" class="topic-guide" hidden></p>
 </section>
-<nav aria-label="课程目录" class="course-nav">
-<a href="search.html" aria-current="page">搜索与专题</a><a href="season1.html">第一季</a><a href="season2.html">第二季</a><a href="season3.html">第三季</a><a href="season4.html">第四季</a>
+<nav aria-label="四季听力课程" class="course-nav">
+<a href="search.html" aria-current="page">四季听力：</a><a href="season1.html">第一季</a><a href="season2.html">第二季</a><a href="season3.html">第三季</a><a href="season4.html">第四季</a>
 </nav>
 <div class="audio-settings"><label for="speech-rate">发音速度<select id="speech-rate"><option value="0.85">清晰</option><option value="0.7">慢速</option><option value="1">正常</option></select></label><span id="speech-status" role="status" aria-live="polite"></span></div>
 <p id="result-count" class="result-count" role="status">正在加载课程索引…</p>

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#173e38"><title>口语课程与替换练习 · 泰语随手查</title>
+<style>
+:root{color-scheme:light;--ink:#183a32;--muted:#485e55;--paper:#fffefa;--line:#c9d8cf;--green:#173e38;--wash:#eaf1e8}
+*{box-sizing:border-box}body{margin:0;background:#f5f3ec;color:var(--ink);font:16px/1.65 system-ui,sans-serif}
+main{max-width:920px;margin:auto;padding:16px 16px 40px}h1{font-size:clamp(25px,6vw,36px);line-height:1.25;margin:12px 0 6px}h2{font-size:22px;line-height:1.4;margin:0}h3{line-height:1.4;margin:0 0 8px}p{margin:6px 0}
+a{color:var(--green)}nav{display:flex;gap:8px;flex-wrap:wrap}nav a,button,select,input{font:inherit;border:1px solid var(--line);min-height:44px;border-radius:9px;background:white;color:var(--ink);padding:8px 12px}
+nav a{text-decoration:none}[aria-current=page]{background:var(--green);color:white}button,summary{cursor:pointer}:focus-visible{outline:3px solid #28766b;outline-offset:2px}
+form,.card,.index-card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
+form{display:grid;grid-template-columns:2fr 1fr;gap:10px}label{display:grid;gap:4px}input,select{min-width:0;width:100%}.muted,.eyebrow{color:var(--muted);font-size:14px}
+.index-list{list-style:none;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.index-card{margin:0;padding:0}.index-card a{display:block;padding:12px;text-decoration:none}.index-card a:hover,.index-card a:focus-visible{background:var(--wash);border-radius:14px}.index-card p{margin:0}
+.section{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}.row{padding:9px 0;border-bottom:1px solid var(--line);white-space:pre-line;overflow-wrap:anywhere}
+[lang=th]{font-size:1.11em;line-height:1.7}.audio,.answer{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.audio button,.answer button{background:var(--wash)}.row-controls{margin-top:6px}.exercise{display:grid;gap:8px;padding:10px 0}.answer summary{padding:8px 0;font-weight:650;min-height:44px}.answer p{margin:0}
+[hidden]{display:none!important}@media(max-width:600px){form,.index-list{grid-template-columns:1fr}main{padding:12px}}
+</style>
+<script src="keep-study-data.js?v=1" defer></script><script src="keep-study.js?v=1" defer></script>
+</head>
+<body><main>
+<nav aria-label="学习入口"><a href="./">← 随手查首页</a><a href="./?season=book">日常词汇本</a><a href="?view=course" id="course-nav">口语课程</a><a href="?view=practice" id="practice-nav">替换练习</a></nav>
+<h1 id="title">泰语口语学习</h1><p id="intro" class="muted"></p>
+<div class="audio"><label>发音速度<select id="rate"><option value=".85">清晰</option><option value=".7">慢速</option><option value="1">正常</option></select></label><p id="speech-msg" role="status"></p></div>
+<div id="content"></div>
+<noscript>请启用 JavaScript 使用课程与练习。</noscript>
+</main></body></html>

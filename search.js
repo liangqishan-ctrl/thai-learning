@@ -124,8 +124,12 @@ function bookCard(entry) {
     const actions = element('div', 'reference-actions');
     actions.append(makePlay('▶ 听发音', entry.th));
     item.append(element('p', 'meta', '日常词汇本 · ' + entry.title),
-        element('h2', '', entry.zh), thai,
-        element('p', 'pronunciation', '读音提示：' + entry.roman + ' · ' + entry.hint), actions);
+        element('h2', '', entry.zh), thai);
+    const pronunciation = [entry.roman, entry.hint].filter(Boolean);
+    if (pronunciation.length) item.append(element('p', 'pronunciation', '读音提示：' + pronunciation.join(' · ')));
+    if (!entry.example && entry.note) item.append(element('p', 'note', entry.note));
+    item.append(actions);
+    if (!entry.example) return item;
     const detail = element('details', 'book-detail');
     const isDay = entry.theme === 'daily-15';
     const example = element('p', 'example-th', entry.example);
@@ -142,14 +146,54 @@ function bookCard(entry) {
 
 function matchesScope(entry, scope, category, lessonNumber) {
     const inScope = !scope || (scope === 'reference' ? entry.kind === 'topic'
-        : scope === 'book' ? entry.kind === 'book' : entry.season === Number(scope));
+        : ['book','study','practice'].includes(scope) ? entry.kind === scope : entry.season === Number(scope));
     return inScope &&
         (!category || entry.theme === category) &&
         (!lessonNumber || entry.lesson === Number(lessonNumber));
 }
 
+function keepSearchData(keep, book) {
+    const names = new Map(book.sections.map(x => [x.name, x.id]));
+    const sections = [...book.sections], entries = [...book.entries], study = [];
+    for (const word of keep.vocab) {
+        if (!names.has(word.theme)) {
+            const id = 'daily-extra-' + (names.size - book.sections.length + 1);
+            names.set(word.theme, id);
+            sections.push({id, name: word.theme});
+        }
+        entries.push({...word, kind: 'book', theme: names.get(word.theme)});
+    }
+    for (const item of keep.courses) study.push({
+        ...item, kind: 'study', th: item.rows[0] || '', zh: item.rows.slice(1).join(' '),
+        terms: [], link: 'keep-study.html?view=course&id=' + item.id
+    });
+    for (const item of keep.practice) {
+        for (const [i, group] of item.groups.entries()) study.push({
+            title: item.title + ' · ' + group.title, kind: 'practice', theme: item.title,
+            th: group.pattern, zh: group.meaning,
+            terms: group.items.map(x => [x.th, x.zh]),
+            link: 'keep-study.html?view=practice&id=' + item.id + '#group-' + (i + 1)
+        });
+    }
+    return {sections, entries, study};
+}
+
+function studyCard(entry, keywords) {
+    const item = element('li');
+    const link = element('a');
+    link.href = entry.link;
+    link.append(element('p', 'meta', entry.kind === 'practice' ? '替换练习' : '口语课程 · ' + entry.theme),
+        element('h2', 'title', entry.title), element('p', 'translation', entry.th));
+    if (entry.kind === 'practice') link.append(element('p', 'translation', entry.zh));
+    const related = entry.terms.find(pair => keywords.length && keywords.every(k => normalize(pair.join(' ')).includes(k)));
+    if (related) link.append(element('p', 'terms', related.join(' · ')));
+    item.append(link);
+    return item;
+}
+
 function initialize(courseIndex, reference, book) {
-    const entries = [...reference.entries, ...courseIndex, ...book.entries].map(entry => ({
+    get('book-summary').textContent = '日常词汇本 · ' + book.sections.length + ' 类 · ' + book.entries.length + ' 条';
+    const entries = [...reference.entries, ...courseIndex, ...book.entries, ...(book.study || [])].map(entry => ({
         ...entry,
         searchText: normalize([
             entry.title, entry.story || '', entry.theme, entry.th, entry.zh,
@@ -210,7 +254,7 @@ function initialize(courseIndex, reference, book) {
     let page = Math.max(1, parseInt(params.get('page'), 10) || 1);
 
     function render() {
-        const isLookup = ['reference', 'book'].includes(season.value);
+        const isLookup = ['reference', 'book', 'study', 'practice'].includes(season.value);
         if (isLookup) lesson.value = '';
         lesson.disabled = isLookup;
         const keywords = keyword.value.trim().split(/\s+/).map(normalize).filter(Boolean);
@@ -230,7 +274,7 @@ function initialize(courseIndex, reference, book) {
         page = Math.min(page, pages);
         const start = (page - 1) * pageSize;
         const cards = matching.slice(start, start + pageSize).map(entry =>
-            entry.kind === 'topic' ? referenceCard(entry) : entry.kind === 'book' ? bookCard(entry) : courseCard(entry, keywords)
+            entry.kind === 'topic' ? referenceCard(entry) : entry.kind === 'book' ? bookCard(entry) : entry.link ? studyCard(entry, keywords) : courseCard(entry, keywords)
         );
         results.replaceChildren(...cards);
         count.textContent = matching.length
@@ -272,7 +316,7 @@ function initialize(courseIndex, reference, book) {
     });
     theme.addEventListener('change', () => {
         if (theme.value.startsWith('daily-')) season.value = 'book';
-        else if (theme.value && season.value === 'book') season.value = '';
+        else if (theme.value && !entries.some(entry => matchesScope(entry, season.value, theme.value, ''))) season.value = '';
         updateFilters();
     });
     lesson.addEventListener('change', updateFilters);
@@ -300,6 +344,6 @@ function initialize(courseIndex, reference, book) {
 if (typeof thaiSearchIndex === 'undefined' || typeof thaiQuickReference === 'undefined') {
     count.textContent = '内容索引未加载。请刷新网页后重试。';
 } else {
-    initialize(thaiSearchIndex, thaiQuickReference,
-        typeof thaiVocabularyBook === 'undefined' ? {sections: [], entries: []} : thaiVocabularyBook);
+    const book = typeof thaiVocabularyBook === 'undefined' ? {sections: [], entries: []} : thaiVocabularyBook;
+    initialize(thaiSearchIndex, thaiQuickReference, typeof thaiKeepStudy === 'undefined' ? book : keepSearchData(thaiKeepStudy, book));
 }
