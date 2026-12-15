@@ -59,7 +59,7 @@
       }));
     }
     search.addEventListener('input',draw);select.addEventListener('change',draw);
-    search.value=params.get('q')||'';main.append(form,count,ul);draw();
+    search.value=params.get('q')||'';if(cats.includes(params.get('theme')))select.value=params.get('theme');main.append(form,count,ul);draw();
   }
   function lesson(x){
     const back=el('a','← 返回'+(practice?'练习':'课程')+'目录');back.href=url('');
@@ -86,6 +86,8 @@
       });
     } else {
       x.rows.forEach(line=>{
+        const media=x.theme==='影音资料'&&line.match(/^\[([^\]]+)\]\((https:\/\/(?:youtube\.com|xhslink\.com)\/[^\s)]+)\)$/);
+        if(media){const row=el('div',null,'row'),link=el('a',media[1]); link.href=media[2];link.rel='noopener noreferrer';row.append(link);card.append(row);return;}
         const row=el('div',null,'row');
         // Position each Thai run next to its Chinese gloss; source text is never interpreted as HTML.
         line.split(/([ก-๙][ก-๙\sๆฯ0-9.,?!-]*)/g).filter(Boolean).forEach((s,i)=>{
