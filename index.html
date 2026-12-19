@@ -29,7 +29,7 @@ button:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:3px solid #28766b;outline-offset:2px}
 .filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:10px;margin-top:12px;align-items:end}
 #results{list-style:none;margin:12px 0 18px;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-#results li{min-width:0;background:var(--paper);border:1px solid var(--line);border-radius:12px}
+#results>li{min-width:0;background:var(--paper);border:1px solid var(--line);border-radius:12px}
 #results a{display:block;height:100%;padding:13px 15px;text-decoration:none;border-radius:12px;overflow-wrap:anywhere}
 #results a:hover,#results a:focus-visible{background:var(--tint)}
 .meta{font-size:13px}
@@ -74,18 +74,26 @@ h1{margin:8px 0 4px}
 form{margin-top:14px}
 @media(max-width:620px){.topic-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:350px){.topic-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.lookup-examples{margin:2px 0 0;padding:0 0 0 1.6rem}
+.lookup-example{padding:9px 0;list-style:decimal}
+.lookup-example+.lookup-example{border-top:1px solid var(--line)}
+.lookup-example .example-th{margin:1px 0 3px;white-space:normal}
+.lookup-example .example-zh{margin:1px 0 4px;font-size:15px;color:var(--muted)}
+.lookup-example button{padding:4px 12px}
+.speech-fallback{display:inline-block;margin:5px 8px;color:var(--green);text-decoration:underline;text-underline-offset:3px}
 </style>
 <script src="search-index.js" defer></script>
 <script src="quick-data.js?v=apple1" defer></script>
 <script src="vocabulary-book.js?v=2" defer></script>
 <script src="keep-study-data.js?v=apple1" defer></script>
-<script src="search.js?v=keep1" defer></script>
+<script src="lookup-examples.js?v=3sentences1" defer></script>
+<script src="search.js?v=3sentences1" defer></script>
 </head>
 <body>
 <main>
 
 <h1>泰语随手查</h1>
-<p class="intro">想到什么就查什么。搜中文、泰文或词汇本里的罗马音，也可点开常用专题。</p>
+<p class="intro">想到什么就查什么。搜中文、泰文或词汇本里的罗马音，也可点开常用专题。词条下方可展开 3 个例句，逐句点读。</p>
 <form id="filters">
 <label for="keyword">关键词<input type="search" id="keyword" placeholder="例如 星期三、更便宜、预约、蓝色、ขอบคุณ" autocomplete="off" enterkeyhint="search"></label>
 <div class="filters">

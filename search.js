@@ -11,6 +11,8 @@ const pageSize = 18;
 const seasonPages = ['season1.html', 'season2.html', 'season3.html', 'season4.html'];
 let activeUtterance;
 let activeButton;
+let speechWatch;
+let speechFallback;
 
 function normalize(value) {
     return String(value).normalize('NFC').toLowerCase().replace(/[\s\u200b\u200c\u200d]/g, '');
@@ -28,36 +30,101 @@ function resetSpeechButton() {
     activeButton = null;
 }
 
+function stopSpeech() {
+    activeUtterance = null;
+    clearTimeout(speechWatch);
+    resetSpeechButton();
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+}
+
 function speak(text, button) {
     const status = get('speech-status');
     const synth = window.speechSynthesis;
+    stopSpeech();
+    if (speechFallback) speechFallback.remove();
+    speechFallback = null;
+    status.textContent = '';
+
+    function fallback(message) {
+        status.textContent = message;
+        if (!button.isConnected) return;
+        const link = element('a', 'speech-fallback', '在 Google 翻译里听');
+        link.href = 'https://translate.google.com/?sl=th&tl=zh-CN&text=' + encodeURIComponent(text) + '&op=translate';
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        button.after(link);
+        speechFallback = link;
+    }
+
     if (!synth || typeof SpeechSynthesisUtterance === 'undefined') {
-        status.textContent = '当前浏览器未提供朗读功能，请用设备浏览器打开。';
+        fallback('此浏览器没有泰语朗读，可用刚才按钮旁的备用试听。');
         return;
     }
-    synth.cancel();
-    resetSpeechButton();
     const utterance = new SpeechSynthesisUtterance(text);
     activeUtterance = utterance;
     activeButton = button;
     button.dataset.speechLabel = button.textContent;
-    button.textContent = '↻ 再听一次';
+    button.textContent = '正在启动…';
     utterance.lang = 'th-TH';
     utterance.rate = Number(get('speech-rate').value);
     const voice = synth.getVoices().find(item => /^th(?:[-_]|$)/i.test(item.lang));
     if (voice) utterance.voice = voice;
-    status.textContent = '';
-    utterance.onend = () => {
-        if (activeUtterance === utterance) resetSpeechButton();
-    };
-    utterance.onerror = event => {
-        if (activeUtterance !== utterance) return;
+    function done() {
+        if (activeUtterance !== utterance) return false;
+        clearTimeout(speechWatch);
+        activeUtterance = null;
         resetSpeechButton();
-        if (!['canceled', 'interrupted'].includes(event.error)) {
-            status.textContent = '发音未能播放，请检查媒体音量和设备的泰语语音。';
+        return true;
+    }
+    utterance.onstart = () => {
+        if (activeUtterance !== utterance) return;
+        clearTimeout(speechWatch);
+        button.textContent = '再听一次';
+    };
+    utterance.onend = done;
+    utterance.onerror = event => {
+        if (done() && !['canceled', 'interrupted'].includes(event.error)) {
+            fallback('泰语发音未能播放，可用刚才按钮旁的备用试听。');
         }
     };
-    synth.speak(utterance);
+    speechWatch = setTimeout(() => {
+        if (done()) {
+            synth.cancel();
+            fallback('泰语发音未能启动，可用刚才按钮旁的备用试听。');
+        }
+    }, 4500);
+    try { synth.speak(utterance); }
+    catch (_) {
+        if (done()) fallback('泰语发音未能播放，可用刚才按钮旁的备用试听。');
+    }
+}
+
+function playButton(label, thai, spokenLabel = label) {
+    const button = element('button', '', label);
+    button.type = 'button';
+    button.setAttribute('aria-label', spokenLabel + '：' + thai);
+    button.addEventListener('click', () => speak(thai, button));
+    return button;
+}
+
+function lookupExamples(group, entry) {
+    if (typeof thaiLookupExamples === 'undefined') return undefined;
+    return thaiLookupExamples[group][JSON.stringify([entry.theme, entry.th, entry.zh])];
+}
+
+function examplesDetail(entry) {
+    if (!entry.examples?.length) return null;
+    const detail = element('details', 'book-detail lookup-example-detail');
+    const list = element('ol', 'lookup-examples');
+    detail.append(element('summary', '', '3 个例句 · 可点读'), list);
+    for (const [i, [thai, chinese]] of entry.examples.entries()) {
+        const row = element('li', 'lookup-example');
+        const sentence = element('p', 'example-th', thai);
+        sentence.lang = 'th';
+        row.append(sentence, element('p', 'example-zh', chinese), playButton('听例句', thai, '听例句 ' + (i + 1)));
+        list.append(row);
+    }
+    return detail;
 }
 
 function linkFor(entry) {
@@ -95,11 +162,7 @@ function referenceCard(entry) {
     const thai = element('p', 'thai', entry.th);
     thai.lang = 'th';
     const actions = element('div', 'reference-actions');
-    const play = element('button', '', '▶ 听发音');
-    play.type = 'button';
-    play.setAttribute('aria-label', '朗读 ' + entry.th);
-    play.addEventListener('click', () => speak(entry.th, play));
-    actions.append(play);
+    actions.append(playButton('▶ 听发音', entry.th, '朗读'));
     item.append(
         element('p', 'meta', '随手查 · ' + entry.title),
         element('h2', '', entry.zh),
@@ -107,6 +170,8 @@ function referenceCard(entry) {
         element('p', 'note', entry.note),
         actions
     );
+    const detail = examplesDetail(entry);
+    if (detail) item.append(detail);
     return item;
 }
 
@@ -114,33 +179,29 @@ function bookCard(entry) {
     const item = element('li', 'reference-card book-card');
     const thai = element('p', 'thai', entry.th);
     thai.lang = 'th';
-    const makePlay = (label, text) => {
-        const button = element('button', '', label);
-        button.type = 'button';
-        button.setAttribute('aria-label', '朗读 ' + text);
-        button.addEventListener('click', () => speak(text, button));
-        return button;
-    };
     const actions = element('div', 'reference-actions');
-    actions.append(makePlay('▶ 听发音', entry.th));
+    actions.append(playButton('▶ 听发音', entry.th, '朗读'));
     item.append(element('p', 'meta', '日常词汇本 · ' + entry.title),
         element('h2', '', entry.zh), thai);
     const pronunciation = [entry.roman, entry.hint].filter(Boolean);
     if (pronunciation.length) item.append(element('p', 'pronunciation', '读音提示：' + pronunciation.join(' · ')));
-    if (!entry.example && entry.note) item.append(element('p', 'note', entry.note));
     item.append(actions);
-    if (!entry.example) return item;
-    const detail = element('details', 'book-detail');
-    const isDay = entry.theme === 'daily-15';
-    const example = element('p', 'example-th', entry.example);
-    example.lang = 'th';
-    detail.append(element('summary', '', isDay ? '传统配色' : '例句与用法'), example,
-        element('p', 'example-zh', entry.exampleZh));
-    if (entry.exampleRoman) detail.append(element('p', 'pronunciation', [entry.exampleRoman, entry.exampleHint].filter(Boolean).join(' · ')));
-    if (entry.note) detail.append(element('p', 'note', entry.note));
-    const playExample = makePlay(isDay ? '▶ 听颜色' : '▶ 听例句', entry.example);
-    detail.append(playExample);
-    item.append(detail);
+    const detail = examplesDetail(entry);
+    if (detail) {
+        if (entry.note) detail.append(element('p', 'note', entry.note));
+        item.append(detail);
+    } else if (entry.note) {
+        item.append(element('p', 'note', entry.note));
+    }
+    if (entry.theme === 'daily-15' && entry.example) {
+        const legacy = element('details', 'book-detail');
+        const color = element('p', 'example-th', entry.example);
+        color.lang = 'th';
+        legacy.append(element('summary', '', '传统配色'), color,
+            element('p', 'example-zh', entry.exampleZh), playButton('听颜色', entry.example));
+        item.append(legacy);
+    }
+
     return item;
 }
 
@@ -161,7 +222,7 @@ function keepSearchData(keep, book) {
             names.set(word.theme, id);
             sections.push({id, name: word.theme});
         }
-        entries.push({...word, kind: 'book', theme: names.get(word.theme)});
+        entries.push({...word, kind: 'book', theme: names.get(word.theme), examples: lookupExamples('k', word)});
     }
     for (const item of keep.courses) study.push({
         ...item, kind: 'study', th: item.rows[0] || '', zh: item.rows.slice(1).join(' '),
@@ -193,7 +254,7 @@ function studyCard(entry, keywords) {
 
 function initialize(courseIndex, reference, book) {
     get('book-summary').textContent = '日常词汇本 · ' + book.sections.length + ' 类 · ' + book.entries.length + ' 条';
-    const entries = [...reference.entries, ...courseIndex, ...book.entries, ...(book.study || [])].map(entry => ({
+    const entries = [...reference.entries.map(entry => ({...entry, examples: lookupExamples('q', entry)})), ...courseIndex, ...book.entries, ...(book.study || [])].map(entry => ({
         ...entry,
         searchText: normalize([
             entry.title, entry.story || '', entry.theme, entry.th, entry.zh,
@@ -276,6 +337,7 @@ function initialize(courseIndex, reference, book) {
         const cards = matching.slice(start, start + pageSize).map(entry =>
             entry.kind === 'topic' ? referenceCard(entry) : entry.kind === 'book' ? bookCard(entry) : entry.link ? studyCard(entry, keywords) : courseCard(entry, keywords)
         );
+        if (activeUtterance) stopSpeech();
         results.replaceChildren(...cards);
         count.textContent = matching.length
             ? '找到 ' + matching.length + ' 条 · 显示第 ' + (start + 1) + '–' + Math.min(start + pageSize, matching.length) + ' 条'
@@ -333,10 +395,7 @@ function initialize(courseIndex, reference, book) {
         });
     }
     document.addEventListener('visibilitychange', () => {
-        if (document.hidden && window.speechSynthesis) {
-            window.speechSynthesis.cancel();
-            resetSpeechButton();
-        }
+        if (document.hidden) stopSpeech();
     });
     render();
 }
@@ -344,6 +403,8 @@ function initialize(courseIndex, reference, book) {
 if (typeof thaiSearchIndex === 'undefined' || typeof thaiQuickReference === 'undefined') {
     count.textContent = '内容索引未加载。请刷新网页后重试。';
 } else {
-    const book = typeof thaiVocabularyBook === 'undefined' ? {sections: [], entries: []} : thaiVocabularyBook;
+    const book = typeof thaiVocabularyBook === 'undefined' ? {sections: [], entries: []} : {
+        ...thaiVocabularyBook, entries: thaiVocabularyBook.entries.map(entry => ({...entry, examples: lookupExamples('b', entry)}))
+    };
     initialize(thaiSearchIndex, thaiQuickReference, typeof thaiKeepStudy === 'undefined' ? book : keepSearchData(thaiKeepStudy, book));
 }
