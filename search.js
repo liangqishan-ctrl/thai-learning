@@ -112,6 +112,26 @@ function lookupExamples(group, entry) {
     return thaiLookupExamples[group][JSON.stringify([entry.theme, entry.th, entry.zh])];
 }
 
+function driveContext(group, entry) {
+    if (typeof thaiDriveUpdate === 'undefined') return undefined;
+    const key = group + JSON.stringify([entry.theme, entry.th, entry.zh]);
+    return thaiDriveUpdate.contexts[key];
+}
+
+function sourceContextDetail(entry) {
+    const context = entry.driveContext;
+    if (!context) return null;
+    const detail = element('details', 'book-detail drive-context');
+    const thai = element('p', 'example-th', context.pair[0]);
+    thai.lang = 'th';
+    detail.append(element('summary', '', '场景补充 · ' + context.title),
+        element('p', 'pronunciation', context.definition + ' · ' + context.roman),
+        thai, element('p', 'example-zh', context.pair[1]),
+        playButton('听场景句', context.pair[0]),
+        element('p', 'note', context.note));
+    return detail;
+}
+
 function examplesDetail(entry) {
     if (!entry.examples?.length) return null;
     const detail = element('details', 'book-detail lookup-example-detail');
@@ -172,6 +192,8 @@ function referenceCard(entry) {
     );
     const detail = examplesDetail(entry);
     if (detail) item.append(detail);
+    const context = sourceContextDetail(entry);
+    if (context) item.append(context);
     return item;
 }
 
@@ -193,6 +215,8 @@ function bookCard(entry) {
     } else if (entry.note) {
         item.append(element('p', 'note', entry.note));
     }
+    const context = sourceContextDetail(entry);
+    if (context) item.append(context);
     if (entry.theme === 'daily-15' && entry.example) {
         const legacy = element('details', 'book-detail');
         const color = element('p', 'example-th', entry.example);
@@ -222,7 +246,7 @@ function keepSearchData(keep, book) {
             names.set(word.theme, id);
             sections.push({id, name: word.theme});
         }
-        entries.push({...word, kind: 'book', theme: names.get(word.theme), examples: lookupExamples('k', word)});
+        entries.push({...word, kind: 'book', theme: names.get(word.theme), examples: lookupExamples('k', word), driveContext: driveContext('k', word)});
     }
     for (const item of keep.courses) study.push({
         ...item, kind: 'study', th: item.rows[0] || '', zh: item.rows.slice(1).join(' '),
@@ -254,12 +278,13 @@ function studyCard(entry, keywords) {
 
 function initialize(courseIndex, reference, book) {
     get('book-summary').textContent = '日常词汇本 · ' + book.sections.length + ' 类 · ' + book.entries.length + ' 条';
-    const entries = [...reference.entries.map(entry => ({...entry, examples: lookupExamples('q', entry)})), ...courseIndex, ...book.entries, ...(book.study || [])].map(entry => ({
+    const entries = [...reference.entries.map(entry => ({...entry, examples: lookupExamples('q', entry), driveContext: driveContext('q', entry)})), ...courseIndex, ...book.entries, ...(book.study || [])].map(entry => ({
         ...entry,
         searchText: normalize([
             entry.title, entry.story || '', entry.theme, entry.th, entry.zh,
             entry.note || '', entry.roman || '', entry.hint || '', entry.example || '',
-            entry.exampleZh || '', entry.exampleRoman || '', entry.exampleHint || '', ...entry.terms.flat()
+            entry.exampleZh || '', entry.exampleRoman || '', entry.exampleHint || '', ...entry.terms.flat(),
+            ...((entry.driveContext && [entry.driveContext.title, entry.driveContext.roman, entry.driveContext.definition, entry.driveContext.note, ...entry.driveContext.pair]) || [])
         ].join(' ')),
     }));
     for (const name of new Set(entries.filter(entry => entry.kind !== 'book').map(entry => entry.theme))) theme.add(new Option(name, name));
@@ -406,5 +431,11 @@ if (typeof thaiSearchIndex === 'undefined' || typeof thaiQuickReference === 'und
     const book = typeof thaiVocabularyBook === 'undefined' ? {sections: [], entries: []} : {
         ...thaiVocabularyBook, entries: thaiVocabularyBook.entries.map(entry => ({...entry, examples: lookupExamples('b', entry)}))
     };
-    initialize(thaiSearchIndex, thaiQuickReference, typeof thaiKeepStudy === 'undefined' ? book : keepSearchData(thaiKeepStudy, book));
+    // Merge the original book and its Keep categories first so existing category IDs remain stable.
+    const expanded = typeof thaiKeepStudy === 'undefined' ? book : keepSearchData(thaiKeepStudy, book);
+    if (typeof thaiDriveUpdate !== 'undefined') {
+        expanded.sections.push(...thaiDriveUpdate.sections);
+        expanded.entries.push(...thaiDriveUpdate.entries);
+    }
+    initialize(thaiSearchIndex, thaiQuickReference, expanded);
 }
