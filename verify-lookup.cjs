@@ -26,7 +26,7 @@ const document={getElementById:get,createElement:x=>new El(x),addEventListener()
 const ctx=vm.createContext({document,window:{speechSynthesis:fake},SpeechSynthesisUtterance:class{constructor(text){this.text=text}},
  history:{replaceState(){}},location:{search:'?season=book',pathname:'/'},URLSearchParams,
  Option:class{constructor(text,value){this.text=text;this.value=value}},setTimeout,clearTimeout,console});
-for(const n of ['search-index.js','quick-data.js','vocabulary-book.js','keep-study-data.js','lookup-examples.js','drive-vocab-dec20.js','search.js'])vm.runInContext(read(n),ctx,{filename:n});
+for(const n of ['search-index.js','quick-data.js','vocabulary-book.js','keep-study-data.js','lookup-examples.js','drive-vocab-dec20.js','drive-meat.js','search.js'])vm.runInContext(read(n),ctx,{filename:n});
 const normalize=s=>s.normalize('NFC').replace(/[\s\u200b\u200c\u200d。！？?!\.]/g,'');
 const [sources,banks]=vm.runInContext('[{q:thaiQuickReference.entries,b:thaiVocabularyBook.entries,k:thaiKeepStudy.vocab},thaiLookupExamples]',ctx);
 let words=0,examples=0;const distinct=new Set();
@@ -113,4 +113,48 @@ for(const section of delta.sections){
  assert.equal(get('theme').value,section.id);assert.equal(visibleCards().length,delta.entries.filter(e=>e.theme===section.id).length);
 }
 for(const n of ['index.html','search.html'])assert.ok(read(n).indexOf('drive-vocab-dec20.js')<read(n).indexOf('search.js?'));
-console.log({previous:words,added:16,supplemented:17,distinct:distinct.size,searchAndPlayback:'passed'});
+const meat=vm.runInContext('thaiDriveMeat',ctx);
+assert.equal(meat.entries.length,18);
+assert.equal(Object.keys(meat.contexts).length,3);
+for(const e of meat.entries){
+ assert.ok(!mainWords.has(normalize(e.th)),e.th);
+ mainWords.add(normalize(e.th));
+ assert.equal(e.examples.length,3);
+ for(const [th,zh] of e.examples){
+  assert.ok(normalize(th).includes(normalize(e.th))&&normalize(th)!==normalize(e.th)&&/\p{Script=Han}/u.test(zh));
+  assert.ok(!distinct.has(normalize(th)),th);distinct.add(normalize(th));
+ }
+}
+for(const [key,c] of Object.entries(meat.contexts)){
+ const [theme,word,zh]=JSON.parse(key.slice(1));
+ assert.equal(sources[key[0]].filter(e=>e.theme===theme&&e.th===word&&e.zh===zh).length,1,word);
+ assert.ok(/\p{Script=Thai}/u.test(c.pair[0])&&/\p{Script=Han}/u.test(c.pair[1]));
+ assert.ok(!distinct.has(normalize(c.pair[0])),c.pair[0]);distinct.add(normalize(c.pair[0]));
+}
+const market=get('book-buttons').children.find(x=>x.textContent==='买肉常用表达');
+assert.ok(market);market.ev.click();assert.equal(get('theme').value,'daily-33');assert.equal(visibleCards().length,18);
+for(const [query,thai] of [['五花肉','หมูสามชั้น'],['去骨','เลาะกระดูก'],['200克','ขีด'],['切小块','หั่น'],['每公斤','กิโลละ'],['绞猪肉','หมูบด']]){
+ get('keyword').value=query;get('keyword').ev.input();
+ const c=visibleCards().find(x=>getAll(x,e=>e.className==='thai')[0]?.textContent===thai);
+ assert.ok(c,query);
+ const detail=getAll(c,e=>e.className==='book-detail lookup-example-detail')[0];
+ assert.ok(detail&&!detail.open);
+ const b=getAll(detail,e=>e.tag==='button');
+ assert.equal(b.length,3);
+ for(const [i,button] of b.entries()){
+  button.ev.click();
+  assert.equal(spoken.at(-1).text,getAll(detail,e=>e.className==='example-th')[i].textContent);
+  spoken.at(-1).onend();
+ }
+}
+for(const [scope,query,thai] of [['book','หมู','หมู'],['reference','半公斤','ครึ่งกิโล'],['reference','ชิ้น','ชิ้น']]){
+ get('theme').value='';sectionCard(scope,query);
+ const c=visibleCards().find(x=>getAll(x,e=>e.className==='thai')[0]?.textContent===thai);
+ assert.ok(c,query);
+ assert.ok(getAll(c,e=>e.className==='book-detail drive-context').length===1);
+}
+for(const n of ['index.html','search.html']){
+ assert.ok(read(n).indexOf('drive-meat.js')<read(n).indexOf('search.js?'));
+ assert.ok(read(n).includes('?season=book&amp;theme=daily-33'));
+}
+console.log({beforeDrive:words,driveNew:16,marketNew:18,marketContexts:3,distinct:distinct.size,searchAndPlayback:'passed'});

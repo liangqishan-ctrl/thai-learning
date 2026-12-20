@@ -112,10 +112,14 @@ function lookupExamples(group, entry) {
     return thaiLookupExamples[group][JSON.stringify([entry.theme, entry.th, entry.zh])];
 }
 
+const driveVocabUpdates = [
+    typeof thaiDriveUpdate !== 'undefined' ? thaiDriveUpdate : null,
+    typeof thaiDriveMeat !== 'undefined' ? thaiDriveMeat : null
+].filter(Boolean);
+
 function driveContext(group, entry) {
-    if (typeof thaiDriveUpdate === 'undefined') return undefined;
     const key = group + JSON.stringify([entry.theme, entry.th, entry.zh]);
-    return thaiDriveUpdate.contexts[key];
+    return driveVocabUpdates.map(update => update.contexts[key]).find(Boolean);
 }
 
 function sourceContextDetail(entry) {
@@ -429,13 +433,13 @@ if (typeof thaiSearchIndex === 'undefined' || typeof thaiQuickReference === 'und
     count.textContent = '内容索引未加载。请刷新网页后重试。';
 } else {
     const book = typeof thaiVocabularyBook === 'undefined' ? {sections: [], entries: []} : {
-        ...thaiVocabularyBook, entries: thaiVocabularyBook.entries.map(entry => ({...entry, examples: lookupExamples('b', entry)}))
+        ...thaiVocabularyBook, entries: thaiVocabularyBook.entries.map(entry => ({...entry, examples: lookupExamples('b', entry), driveContext: driveContext('b', entry)}))
     };
     // Merge the original book and its Keep categories first so existing category IDs remain stable.
     const expanded = typeof thaiKeepStudy === 'undefined' ? book : keepSearchData(thaiKeepStudy, book);
-    if (typeof thaiDriveUpdate !== 'undefined') {
-        expanded.sections.push(...thaiDriveUpdate.sections);
-        expanded.entries.push(...thaiDriveUpdate.entries);
+    for (const update of driveVocabUpdates) {
+        expanded.sections.push(...update.sections);
+        expanded.entries.push(...update.entries);
     }
     initialize(thaiSearchIndex, thaiQuickReference, expanded);
 }
