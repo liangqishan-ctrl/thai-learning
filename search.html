@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#173e38">
-<title>泰语随手查 · 搜索与常用专题</title>
+<title>泰语随手查 · 日常词汇与课程</title>
 <style>
 :root{color-scheme:light;--paper:#fffefa;--ink:#203b35;--muted:#52665d;--line:#ccd9d0;--green:#173e38;--tint:#eaf0e7}
 *{box-sizing:border-box}
@@ -83,39 +83,36 @@ form{margin-top:14px}
 <script src="vocabulary-book.js?v=2" defer></script>
 <script src="keep-study-data.js?v=apple1" defer></script>
 <script src="lookup-examples.js?v=3sentences1" defer></script>
-<script src="drive-vocab-dec20.js?v=1" defer></script>
+<script src="drive-vocab-dec20.js?v=2" defer></script>
 <script src="drive-meat.js?v=1" defer></script>
-<script src="search.js?v=market1" defer></script>
+<script src="search.js?v=unified-book1" defer></script>
 </head>
 <body>
 <main>
 
 <h1>泰语随手查</h1>
-<p class="intro">想到什么就查什么。搜中文、泰文或词汇本里的罗马音，也可点开常用专题。词条下方可展开 3 个例句，逐句点读。</p>
+<p class="intro">想到什么就查什么。日常词汇和常用专题已经合并，可搜中文、泰文、罗马音，或按场景查找。词条下方可展开例句，逐句点读。</p>
 <form id="filters">
 <label for="keyword">关键词<input type="search" id="keyword" placeholder="例如 星期三、更便宜、预约、蓝色、ขอบคุณ" autocomplete="off" enterkeyhint="search"></label>
 <div class="filters">
-<label for="season">范围<select id="season"><option value="">全部内容</option><option value="reference">常用专题</option><option value="book">日常词汇本</option><option value="study">口语课程</option><option value="practice">替换练习</option><option value="1">第一季</option><option value="2">第二季</option><option value="3">第三季</option><option value="4">第四季</option></select></label>
+<label for="season">范围<select id="season"><option value="">全部内容</option><option value="book">日常词汇本</option><option value="study">口语课程</option><option value="practice">替换练习</option><option value="1">第一季</option><option value="2">第二季</option><option value="3">第三季</option><option value="4">第四季</option></select></label>
 <label for="theme">分类<select id="theme"><option value="">全部主题</option></select></label>
 <label for="lesson">讲次<select id="lesson"><option value="">全部讲次</option></select></label>
 <button type="reset">清空筛选</button>
 </div>
 </form>
 <nav class="study-shortcuts" aria-label="快捷学习入口"><a href="?season=book">词汇 · 按场景查</a><a href="?season=book&amp;theme=daily-33">买肉常用表达</a><a href="keep-study.html?view=course">口语课程 · 按系列学</a><a href="keep-study.html?view=practice">替换练习 · 开口说</a><a href="keep-study.html?view=course&amp;theme=拼读与声调">拼读与声调</a><a href="keep-study.html?view=course&amp;theme=影音资料">影音资料</a></nav>
-<details class="book-section" id="book-panel">
+<details class="book-section" id="book-panel" open>
 <summary id="book-summary">日常词汇本 · 按生活场景查</summary>
-<p class="intro">点餐、支付、出行、酒店、量词、身体、食物等。中文谐音仅供记忆，发音以泰语为准。</p>
+<p class="intro">数字、日期、星期、常用动词、问候、点餐、付款、交通等分类集中到同一个词汇本；相同泰语拼写只显示一次，相关类别和不同词义保留。中文谐音仅供记忆，发音以泰语为准。</p>
 <button id="browse-book" type="button">浏览全部词条</button>
-<div id="book-buttons" class="topic-grid" aria-label="词汇本分类"></div>
+<div id="book-buttons" class="topic-grid" aria-label="常查分类"></div>
+<details id="book-more-panel" style="margin-top:10px"><summary id="book-more-summary">更多生活场景</summary><div id="book-more-buttons" class="topic-grid" aria-label="更多词汇分类"></div></details>
 <p id="book-guide" class="topic-guide" hidden></p>
 </details>
-<section aria-label="常用专题" class="topic-section">
-<h2>常用专题 · 点开即查</h2>
-<div id="topic-buttons" class="topic-grid"></div>
-<p id="topic-guide" class="topic-guide" hidden></p>
-</section>
+
 <nav aria-label="四季听力课程" class="course-nav">
-<a href="search.html" aria-current="page">四季听力：</a><a href="season1.html">第一季</a><a href="season2.html">第二季</a><a href="season3.html">第三季</a><a href="season4.html">第四季</a>
+<a href="index.html" aria-current="page">四季听力：</a><a href="season1.html">第一季</a><a href="season2.html">第二季</a><a href="season3.html">第三季</a><a href="season4.html">第四季</a>
 </nav>
 <div class="audio-settings"><label for="speech-rate">发音速度<select id="speech-rate"><option value="0.85">清晰</option><option value="0.7">慢速</option><option value="1">正常</option></select></label><span id="speech-status" role="status" aria-live="polite"></span></div>
 <p id="result-count" class="result-count" role="status">正在加载课程索引…</p>
