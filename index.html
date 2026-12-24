@@ -85,6 +85,14 @@ form{margin-top:14px}
 .train-shortcut strong,.train-shortcut small{display:block}
 .train-shortcut small{font-size:.875rem;color:#e4f1e9}
 .train-shortcut:hover{background:#23534a}
+
+.sentence-gloss{margin:8px 0 5px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:var(--tint)}
+.sentence-gloss summary{padding:7px 2px;font-size:14px;color:var(--green);cursor:pointer}
+.gloss-list{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:4px}
+.gloss-row{display:grid;grid-template-columns:minmax(80px,auto) minmax(0,1fr);align-items:center;gap:8px;padding:4px 0;border-top:1px solid var(--line)}
+.gloss-word{font-size:17px;line-height:1.45;text-align:left;min-height:40px;margin:0!important;background:var(--paper);padding:5px 8px!important;overflow-wrap:anywhere}
+.gloss-meaning{font-size:15px;line-height:1.6;color:var(--ink);overflow-wrap:anywhere}
+@media(max-width:350px){.gloss-row{grid-template-columns:1fr}.gloss-word{width:max-content;max-width:100%}}
 </style>
 <script src="search-index.js" defer></script>
 <script src="quick-data.js?v=apple1" defer></script>
@@ -93,13 +101,14 @@ form{margin-top:14px}
 <script src="lookup-examples.js?v=3sentences1" defer></script>
 <script src="drive-vocab-dec20.js?v=2" defer></script>
 <script src="drive-meat.js?v=1" defer></script>
-<script src="search.js?v=unified-book1" defer></script>
+<script src="example-glosses.js?v=1" defer></script>
+<script src="search.js?v=sentence-gloss1" defer></script>
 </head>
 <body>
 <main>
 
 <h1>泰语随手查</h1>
-<p class="intro">想到什么就查什么。日常词汇和常用专题已经合并，可搜中文、泰文、罗马音，或按场景查找。词条下方可展开例句，逐句点读。</p>
+<p class="intro">想到什么就查什么。日常词汇和常用专题已经合并，可搜中文、泰文、罗马音，或按场景查找。词条下方可展开例句，逐句点读；点击「词汇拆解」查看逐词、短语中文释义，并单独点读。</p>
 <form id="filters">
 <label for="keyword">关键词<input type="search" id="keyword" placeholder="例如 星期三、更便宜、预约、蓝色、ขอบคุณ" autocomplete="off" enterkeyhint="search"></label>
 <div class="filters">
