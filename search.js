@@ -140,7 +140,7 @@ function examplesDetail(entry) {
     if (!entry.examples?.length) return null;
     const detail = element('details', 'book-detail lookup-example-detail');
     const list = element('ol', 'lookup-examples');
-    detail.append(element('summary', '', '3 个例句 · 可点读'), list);
+    detail.append(element('summary', '', entry.examples.length + ' 个例句 · 可点读'), list);
     for (const [i, [thai, chinese]] of entry.examples.entries()) {
         const row = element('li', 'lookup-example');
         const sentence = element('p', 'example-th', thai);
@@ -219,9 +219,16 @@ function bookCard(entry) {
     } else if (entry.note) {
         item.append(element('p', 'note', entry.note));
     }
-    const context = sourceContextDetail(entry);
-    if (context) item.append(context);
-    if (entry.theme === 'daily-15' && entry.example) {
+    for (const ctx of entry.driveContexts || (entry.driveContext ? [entry.driveContext] : [])) {
+        const context = sourceContextDetail({...entry,driveContext:ctx});
+        if(context) item.append(context);
+    }
+    if (entry.supplementary?.length) {
+        const extra=examplesDetail({...entry,examples:entry.supplementary});
+        extra.querySelector('summary').textContent='更多场景例句 · '+entry.supplementary.length+' 句';
+        item.append(extra);
+    }
+    if ((entry.theme === 'daily-15' || entry.themes?.includes('daily-15')) && entry.example) {
         const legacy = element('details', 'book-detail');
         const color = element('p', 'example-th', entry.example);
         color.lang = 'th';
@@ -237,7 +244,7 @@ function matchesScope(entry, scope, category, lessonNumber) {
     const inScope = !scope || (scope === 'reference' ? entry.kind === 'topic'
         : ['book','study','practice'].includes(scope) ? entry.kind === scope : entry.season === Number(scope));
     return inScope &&
-        (!category || entry.theme === category) &&
+        (!category || entry.theme === category || entry.themes?.includes(category)) &&
         (!lessonNumber || entry.lesson === Number(lessonNumber));
 }
 
@@ -280,14 +287,121 @@ function studyCard(entry, keywords) {
     return item;
 }
 
+
+// Unify the vocabulary book and quick-reference entries. A spelling appears once in
+// general search, but retains all relevant category memberships and distinct meanings.
+function mergeLookupBook(book, reference) {
+    const sections = new Map(book.sections.map(s => [s.id, {...s}]));
+    const aliases = {};
+    const oldNames = Object.fromEntries([...sections.values()].map(s => [s.name, s.id]));
+    const renames = {
+        'daily-07':'交通、方向与地点', 'daily-10':'货币、换钱与付款',
+        'daily-13':'颜色', 'daily-25':'年份与钟点（泰语六小时制）',
+        'daily-26':'数字与时间实战', 'daily-30':'天气与出行'
+    };
+    const combineGuide = (a,b) => [...new Set([a,b].filter(Boolean))].join(' ');
+    for (const [id,name] of Object.entries(renames)) {
+        const section=sections.get(id); if(section) section.name=name;
+    }
+    function mergeSection(oldName, targetId) {
+        const oldId=oldNames[oldName];
+        if (!oldId || oldId===targetId || !sections.has(oldId) || !sections.has(targetId)) return;
+        const target=sections.get(targetId);
+        target.guide=combineGuide(target.guide,sections.get(oldId).guide);
+        aliases[oldId]=targetId;
+        sections.delete(oldId);
+    }
+    mergeSection('方位与问路','daily-07');
+    mergeSection('天气','daily-30');
+    mergeSection('时间','daily-16');
+    mergeSection('情绪','daily-08');
+    mergeSection('旅行与机场','daily-20');
+    const weather=sections.get('daily-30');
+    if(weather)weather.guide='下雨、风大、雨伞等天气和出行表达集中在这里学习。';
+    const verbs=oldNames['日常动作'] || 'daily-quick-verbs';
+    const units=oldNames['量词'] || 'daily-quick-units';
+    const map={
+        numbers:'daily-26',weekdays:'daily-15',dates:'daily-quick-dates',
+        time:'daily-25',colors:'daily-13',money:'daily-10',
+        verbs,adjectives:'daily-quick-adjectives',people:'daily-quick-people',
+        weather:'daily-30',units,greetings:'daily-quick-greetings',
+        appointments:'daily-quick-appointments',directions:'daily-07',help:'daily-quick-help'
+    };
+    for (const topic of reference.topics) {
+        const id=map[topic.id];
+        aliases[topic.name]=id;
+        aliases[topic.id]=id;
+        if (!sections.has(id)) sections.set(id,{id,name:topic.name,guide:topic.guide});
+        else {
+            const s=sections.get(id);
+            s.guide=combineGuide(s.guide,topic.guide);
+            if(topic.id==='verbs'||topic.id==='units')s.name=topic.name;
+        }
+    }
+    const byWord=new Map();
+    const clean=s=>String(s||'').trim().replace(/[。！？；]+$/g,'');
+    const uniq=(arr,key=x=>x)=>{const seen=new Set();return arr.filter(x=>x&&!seen.has(key(x))&&seen.add(key(x)));};
+    const glosses=s=>clean(s).split(/\s*[/／、；;]\s*/).filter(Boolean);
+    const glossKey=s=>normalize(clean(s)).replace(/[，,。()（）]/g,'');
+    function insert(entry) {
+        const key=normalize(entry.th);
+        if(!key)return;
+        const section=aliases[entry.theme] || entry.theme;
+        const old=byWord.get(key);
+        const examples=entry.examples || lookupExamples(entry.kind==='topic'?'q':'b',entry) || [];
+        const supplementary=entry.example && entry.exampleZh && section!=='daily-15' ? [[entry.example,entry.exampleZh]] : [];
+        const contexts=entry.driveContext ? [entry.driveContext] : [];
+        // Keep the original three curated examples first; other distinct examples remain as supplements.
+        if(!old) {
+            byWord.set(key,{...entry,kind:'book',theme:section,themes:[section],
+                title:sections.get(section)?.name || entry.title,
+                meanings:glosses(entry.zh),notes:[entry.note].filter(Boolean),
+                examples:examples.slice(),supplementary:supplementary.slice(),driveContexts:contexts,
+                terms:(entry.terms||[]).slice()});
+            return;
+        }
+        old.themes=uniq([...old.themes,section]);
+        old.meanings=uniq([...old.meanings,...glosses(entry.zh)],glossKey);
+        old.notes=uniq([...old.notes,entry.note].filter(Boolean),normalize);
+        old.terms=uniq([...old.terms,...(entry.terms||[])],x=>JSON.stringify(x));
+        old.supplementary.push(...examples,...supplementary);
+        old.driveContexts.push(...contexts);
+        for(const field of ['roman','hint','example','exampleZh','exampleRoman','exampleHint']) {
+            if(!old[field] && entry[field])old[field]=entry[field];
+        }
+    }
+    for (const entry of book.entries) insert(entry);
+    for (const entry of reference.entries) insert({
+        ...entry, examples:lookupExamples('q',entry),driveContext:driveContext('q',entry)
+    });
+    const entries=[...byWord.values()].map(e=>{
+        let all=uniq([...e.examples,...e.supplementary],pair=>normalize(pair[0]));
+        // Show an example of each common meaning in the primary three, not just the first sense.
+        const differentSense={'ผม':'ผมชื่อสมชายครับ','คัน':'ยุงกัดแล้วคัน','ถูก':'คำตอบนี้ถูกไหมครับ'}[e.th];
+        if(differentSense){
+            const i=all.findIndex(pair=>normalize(pair[0])===normalize(differentSense));
+            if(i>=3)all.splice(2,0,all.splice(i,1)[0]);
+        }
+        const names=e.themes.map(id=>sections.get(id)?.name||id);
+        // Preserve identical spelling with genuinely different senses (e.g. ผม, คัน).
+        return {...e, zh:e.meanings.join(' / '), note:e.notes.join(' '),
+            title:names.join(' · '), examples:all.slice(0,3), supplementary:all.slice(3),
+            driveContexts:uniq(e.driveContexts,x=>JSON.stringify(x.pair)),terms:e.terms||[]};
+    });
+    const featured=reference.topics.map(t=>map[t.id]);
+    const ordered=[...sections.values()].sort((a,b)=>(featured.indexOf(a.id)<0?99:featured.indexOf(a.id))-(featured.indexOf(b.id)<0?99:featured.indexOf(b.id)));
+    return {...book,sections:ordered,entries,aliases,featured};
+}
+
 function initialize(courseIndex, reference, book) {
-    get('book-summary').textContent = '日常词汇本 · ' + book.sections.length + ' 类 · ' + book.entries.length + ' 条';
-    const entries = [...reference.entries.map(entry => ({...entry, examples: lookupExamples('q', entry), driveContext: driveContext('q', entry)})), ...courseIndex, ...book.entries, ...(book.study || [])].map(entry => ({
+    book = mergeLookupBook(book, reference);
+    get('book-summary').textContent = '日常词汇本 · ' + book.sections.length + ' 类 · ' + book.entries.length + ' 条（含常用专题）';
+    const entries = [...book.entries, ...courseIndex, ...(book.study || [])].map(entry => ({
         ...entry,
         searchText: normalize([
             entry.title, entry.story || '', entry.theme, entry.th, entry.zh,
             entry.note || '', entry.roman || '', entry.hint || '', entry.example || '',
-            entry.exampleZh || '', entry.exampleRoman || '', entry.exampleHint || '', ...entry.terms.flat(),
+            entry.exampleZh || '', entry.exampleRoman || '', entry.exampleHint || '', ...entry.terms.flat(), ...(entry.themes || []), ...(entry.examples || []).flat(), ...(entry.supplementary || []).flat(), ...(entry.driveContexts || []).flatMap(context=>[context.title, context.definition, context.roman, context.note, ...context.pair]),
             ...((entry.driveContext && [entry.driveContext.title, entry.driveContext.roman, entry.driveContext.definition, entry.driveContext.note, ...entry.driveContext.pair]) || [])
         ].join(' ')),
     }));
@@ -299,23 +413,9 @@ function initialize(courseIndex, reference, book) {
         theme.append(groups);
     }
     for (let n = 1; n <= 18; n++) lesson.add(new Option('第 ' + n + ' 讲', n));
-    const buttons = new Map();
-    for (const topic of reference.topics) {
-        const button = element('button', '', topic.name);
-        button.type = 'button';
-        button.setAttribute('aria-pressed', 'false');
-        button.addEventListener('click', () => {
-            keyword.value = '';
-            season.value = 'reference';
-            theme.value = topic.name;
-            lesson.value = '';
-            page = 1;
-            render();
-            count.scrollIntoView({block: 'start', behavior: 'instant'});
-        });
-        buttons.set(topic.name, button);
-        get('topic-buttons').append(button);
-    }
+    if(get('book-more-summary'))get('book-more-summary').textContent='更多生活场景 · '+(book.sections.length-book.featured.length)+' 类';
+    get('topic-buttons')?.closest('.topic-section')?.remove();
+    season.querySelector('option[value="reference"]')?.remove();
     const bookButtons = new Map();
     function openBook(section = '') {
         keyword.value = '';
@@ -333,9 +433,13 @@ function initialize(courseIndex, reference, book) {
         button.setAttribute('aria-pressed', 'false');
         button.addEventListener('click', () => openBook(section.id));
         bookButtons.set(section.id, button);
-        get('book-buttons').append(button);
+        (get(book.featured.includes(section.id)?'book-buttons':'book-more-buttons')||get('book-buttons')).append(button);
     }
     const params = new URLSearchParams(location.search);
+    // Bookmarks from the old common-topic area and previous category IDs continue to work.
+    const oldScope=params.get('season');
+    if (oldScope === 'reference') params.set('season','book');
+    if ((!oldScope || oldScope==='reference' || oldScope==='book') && book.aliases[params.get('theme')]) {params.set('theme',book.aliases[params.get('theme')]);params.set('season','book');}
     keyword.value = params.get('q') || '';
     for (const filter of [season, theme, lesson]) {
         const value = params.get(filter.id);
@@ -364,23 +468,16 @@ function initialize(courseIndex, reference, book) {
         page = Math.min(page, pages);
         const start = (page - 1) * pageSize;
         const cards = matching.slice(start, start + pageSize).map(entry =>
-            entry.kind === 'topic' ? referenceCard(entry) : entry.kind === 'book' ? bookCard(entry) : entry.link ? studyCard(entry, keywords) : courseCard(entry, keywords)
+            entry.kind === 'book' ? bookCard(entry) : entry.link ? studyCard(entry, keywords) : courseCard(entry, keywords)
         );
         if (activeUtterance) stopSpeech();
         results.replaceChildren(...cards);
         count.textContent = matching.length
             ? '找到 ' + matching.length + ' 条 · 显示第 ' + (start + 1) + '–' + Math.min(start + pageSize, matching.length) + ' 条'
             : '没有匹配内容。试试更短的词，或清空部分筛选。';
-        const selectedTopic = reference.topics.find(topic =>
-            topic.name === theme.value && season.value === 'reference'
-        );
-        get('topic-guide').hidden = !selectedTopic;
-        get('topic-guide').textContent = selectedTopic ? selectedTopic.guide : '';
-        for (const [name, button] of buttons) {
-            button.setAttribute('aria-pressed', String(Boolean(selectedTopic && name === selectedTopic.name)));
-        }
         const selectedSection = book.sections.find(section => section.id === theme.value);
         if (season.value === 'book') get('book-panel').open = true;
+        if(selectedSection && !book.featured.includes(selectedSection.id) && get('book-more-panel'))get('book-more-panel').open=true;
         get('book-guide').hidden = !(selectedSection && selectedSection.guide);
         get('book-guide').textContent = selectedSection ? selectedSection.guide : '';
         for (const [id, button] of bookButtons) button.setAttribute('aria-pressed', String(id === theme.value));
