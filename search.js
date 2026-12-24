@@ -122,6 +122,30 @@ function driveContext(group, entry) {
     return driveVocabUpdates.map(update => update.contexts[key]).find(Boolean);
 }
 
+
+function sentenceGlossDetail(thai) {
+    if (typeof thaiExampleGlosses === 'undefined') return null;
+    const normalized=String(thai).normalize('NFC').trim().replace(/[\u200b\u200c\u200d]/g,'');
+    let hash=2166136261;
+    for(let i=0;i<normalized.length;i++)hash=Math.imul(hash^normalized.charCodeAt(i),16777619);
+    const ids=thaiExampleGlosses.lines[(hash>>>0).toString(36)];
+    if (!ids?.length) return null;
+    const details=element('details','sentence-gloss');
+    details.append(element('summary','','词汇拆解 · '+ids.length+' 项'));
+    const list=element('ul','gloss-list');
+    for(const id of ids) {
+        const [word,meaning]=thaiExampleGlosses.pairs[id];
+        const row=element('li','gloss-row');
+        const button=playButton(word,word,'听词汇');
+        button.lang='th';
+        button.className='gloss-word';
+        row.append(button,element('span','gloss-meaning',meaning));
+        list.append(row);
+    }
+    details.append(list);
+    return details;
+}
+
 function sourceContextDetail(entry) {
     const context = entry.driveContext;
     if (!context) return null;
@@ -131,8 +155,10 @@ function sourceContextDetail(entry) {
     detail.append(element('summary', '', '场景补充 · ' + context.title),
         element('p', 'pronunciation', context.definition + ' · ' + context.roman),
         thai, element('p', 'example-zh', context.pair[1]),
-        playButton('听场景句', context.pair[0]),
-        element('p', 'note', context.note));
+        playButton('听场景句', context.pair[0]));
+    const explanation=sentenceGlossDetail(context.pair[0]);
+    if(explanation)detail.append(explanation);
+    detail.append(element('p', 'note', context.note));
     return detail;
 }
 
@@ -146,6 +172,8 @@ function examplesDetail(entry) {
         const sentence = element('p', 'example-th', thai);
         sentence.lang = 'th';
         row.append(sentence, element('p', 'example-zh', chinese), playButton('听例句', thai, '听例句 ' + (i + 1)));
+        const explanation=sentenceGlossDetail(thai);
+        if(explanation)row.append(explanation);
         list.append(row);
     }
     return detail;
@@ -234,6 +262,8 @@ function bookCard(entry) {
         color.lang = 'th';
         legacy.append(element('summary', '', '传统配色'), color,
             element('p', 'example-zh', entry.exampleZh), playButton('听颜色', entry.example));
+        const explanation=sentenceGlossDetail(entry.example);
+        if(explanation)legacy.append(explanation);
         item.append(legacy);
     }
 
