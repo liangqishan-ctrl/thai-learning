@@ -114,7 +114,8 @@ function lookupExamples(group, entry) {
 
 const driveVocabUpdates = [
     typeof thaiDriveUpdate !== 'undefined' ? thaiDriveUpdate : null,
-    typeof thaiDriveMeat !== 'undefined' ? thaiDriveMeat : null
+    typeof thaiDriveMeat !== 'undefined' ? thaiDriveMeat : null,
+    typeof thaiDriveGluten !== 'undefined' ? thaiDriveGluten : null
 ].filter(Boolean);
 
 function driveContext(group, entry) {
