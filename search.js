@@ -115,7 +115,8 @@ function lookupExamples(group, entry) {
 const driveVocabUpdates = [
     typeof thaiDriveUpdate !== 'undefined' ? thaiDriveUpdate : null,
     typeof thaiDriveMeat !== 'undefined' ? thaiDriveMeat : null,
-    typeof thaiDriveGluten !== 'undefined' ? thaiDriveGluten : null
+    typeof thaiDriveGluten !== 'undefined' ? thaiDriveGluten : null,
+    typeof thaiDriveDec27 !== 'undefined' ? thaiDriveDec27 : null
 ].filter(Boolean);
 
 function driveContext(group, entry) {
@@ -129,13 +130,15 @@ function sentenceGlossDetail(thai) {
     const normalized=String(thai).normalize('NFC').trim().replace(/[\u200b\u200c\u200d]/g,'');
     let hash=2166136261;
     for(let i=0;i<normalized.length;i++)hash=Math.imul(hash^normalized.charCodeAt(i),16777619);
-    const ids=thaiExampleGlosses.lines[(hash>>>0).toString(36)];
+    const key=(hash>>>0).toString(36);
+    const source=thaiExampleGlosses.lines[key] ? thaiExampleGlosses : (typeof thaiDec27Glosses !== 'undefined' ? thaiDec27Glosses : thaiExampleGlosses);
+    const ids=source.lines[key];
     if (!ids?.length) return null;
     const details=element('details','sentence-gloss');
     details.append(element('summary','','词汇拆解 · '+ids.length+' 项'));
     const list=element('ul','gloss-list');
     for(const id of ids) {
-        const [word,meaning]=thaiExampleGlosses.pairs[id];
+        const [word,meaning]=source.pairs[id];
         const row=element('li','gloss-row');
         const button=playButton(word,word,'听词汇');
         button.lang='th';
